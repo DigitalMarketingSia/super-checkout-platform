@@ -72,6 +72,10 @@ export default defineConfig(() => {
       },
     },
     resolve: {
+      // Keep React's hook dispatcher shared across the main app and the
+      // Flow vendor chunk. Without this, a cached/monorepo dependency can
+      // load a second React instance and fail inside useContext at runtime.
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, './src/core'),
         '@modules': path.resolve(__dirname, './src/modules'),

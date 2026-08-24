@@ -1,5 +1,5 @@
 import React, { useCallback, useState } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 import {
   ReactFlow,
   Background,
@@ -26,7 +26,9 @@ import { useAutoSave, saveFunnelManually } from '../hooks/useAutoSave';
 import { cn } from '../lib/utils';
 
 import { Sidebar } from '../components/Sidebar';
+import { ConfirmationModal } from '../components/ConfirmationModal';
 import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 
 const nodeTypes = {
   funnelNode: BaseNode,
@@ -45,18 +47,26 @@ const EditorContent = () => {
     onEdgesChange, 
     onConnect, 
     onNodeDragStop,
-    setNodes, 
+    setNodes,
+    setEdges,
+    setViewport,
     viewport,
     setSelectedNodeId,
     setContextMenu,
     isSidebarOpen,
     funnelName,
-    setFunnelName
+    setFunnelName,
+    setIsConfigModalOpen,
+    setIsSimulationPanelOpen,
+    setActiveCategory,
+    setIsSidebarOpen,
   } = useFunnelStore();
   
   const [isSaving, setIsSaving] = useState(false);
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [tempName, setTempName] = useState('');
+  const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
+  const [isStartingNewProject, setIsStartingNewProject] = useState(false);
 
   // Auto-save hook
   useAutoSave();
@@ -164,6 +174,43 @@ const EditorContent = () => {
     }
   };
 
+  const startNewProject = async (saveCurrentProject: boolean) => {
+    if (isStartingNewProject) return;
+
+    setIsStartingNewProject(true);
+    try {
+      if (saveCurrentProject) {
+        const saved = await saveFunnelManually(id, { nodes, edges, viewport }, funnelName);
+        if (!saved) return;
+      }
+
+      setNodes([]);
+      setEdges([]);
+      setViewport({ x: 0, y: 0, zoom: 0.7 });
+      setSelectedNodeId(null);
+      setContextMenu(null);
+      setIsConfigModalOpen(false);
+      setIsSimulationPanelOpen(false);
+      setActiveCategory(null);
+      setIsSidebarOpen(false);
+      toast.success(t('flow.new_project.started', 'Canvas limpo. Você já pode iniciar uma nova construção.'));
+    } catch (error) {
+      console.error('Erro ao iniciar novo projeto:', error);
+      toast.error(t('flow.new_project.error', 'Não foi possível limpar o canvas.'));
+    } finally {
+      setIsStartingNewProject(false);
+    }
+  };
+
+  const onNewProjectClick = () => {
+    if (nodes.length > 0 || edges.length > 0) {
+      setIsNewProjectModalOpen(true);
+      return;
+    }
+
+    void startNewProject(false);
+  };
+
   return (
     <div className="w-full h-screen bg-[#0a0a0b] overflow-hidden relative">
       {isSaving && (
@@ -182,6 +229,7 @@ const EditorContent = () => {
         onExportImage={onExportImage} 
         onExportJson={onExportJson}
         onSave={onSaveClick}
+        onNewProject={onNewProjectClick}
       />
 
       {isSaveModalOpen && (
@@ -222,6 +270,22 @@ const EditorContent = () => {
           </div>
         </div>
       )}
+
+      <ConfirmationModal
+        isOpen={isNewProjectModalOpen}
+        onClose={() => setIsNewProjectModalOpen(false)}
+        onConfirm={() => { void startNewProject(true); }}
+        secondaryAction={{
+          label: t('flow.new_project.discard_and_start', 'Descartar e iniciar'),
+          onClick: () => { void startNewProject(false); },
+        }}
+        confirmLabel={t('flow.new_project.save_and_start', 'Salvar e iniciar')}
+        title={t('flow.new_project.title', 'Iniciar novo projeto?')}
+        message={t(
+          'flow.new_project.message',
+          'Este projeto já está aberto. Deseja salvar o projeto atual antes de começar um canvas em branco?',
+        )}
+      />
 
       <div className={cn(
         "w-full h-full transition-all duration-500 ease-in-out",

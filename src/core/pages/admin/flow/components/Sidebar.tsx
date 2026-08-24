@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { LayoutTemplate, ChevronLeft, Zap, Plus, Settings, HelpCircle, Layers, Sparkles, ArrowRight, FolderOpen } from 'lucide-react';
 import { useFunnelStore } from '../store/useFunnelStore';
 import { FUNNEL_TEMPLATES } from '../constants/templates';
+import { resolveNodeIcon } from '../lib/icons';
 import { cn } from '../lib/utils';
 import { ConfirmationModal } from './ConfirmationModal';
-import { useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { useTranslation } from 'react-i18next';
 
 export const Sidebar = () => {
@@ -17,6 +18,8 @@ export const Sidebar = () => {
     loadTemplate 
   } = useFunnelStore();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isProjectsRoute = location.pathname === '/admin/flow';
 
   const [pendingTemplate, setPendingTemplate] = useState<any>(null);
 
@@ -40,6 +43,10 @@ export const Sidebar = () => {
     ...node,
     data: {
       ...node.data,
+      icon: (() => {
+        const nodeIcon = resolveNodeIcon(node.data.type, node.data.icon);
+        return typeof nodeIcon === 'string' ? nodeIcon : node.data.icon;
+      })(),
       label: t(`flow.templates.${template.id}.nodes.${node.id}`, { defaultValue: node.data.label }),
       category: node.data.category === 'Rede Social'
         ? t('flow.toolbar.categories.social')
@@ -66,10 +73,19 @@ export const Sidebar = () => {
 
           <button
             onClick={() => navigate('/admin/flow')}
-            className="w-12 h-12 rounded-xl flex items-center justify-center transition-all group relative text-cyan-500 hover:bg-cyan-500/10 hover:text-cyan-400 mb-2"
+            aria-label={t('flow.sidebar.my_projects')}
+            className={cn(
+              "w-12 h-12 rounded-xl flex items-center justify-center transition-all group relative mb-2",
+              isProjectsRoute
+                ? "bg-[#27CBEF]/10 text-[#27CBEF]"
+                : "text-slate-500 hover:bg-white/5 hover:text-slate-300"
+            )}
             title={t('flow.sidebar.my_projects')}
           >
             <FolderOpen size={20} />
+            {isProjectsRoute && (
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#27CBEF] rounded-l-full" />
+            )}
           </button>
 
           {tabs.map((tab) => (

@@ -8,7 +8,6 @@ import {
   FileText,
   Trash2,
   TrendingUp,
-  StickyNote,
   Link2,
   Zap,
   Package,
@@ -20,10 +19,19 @@ import {
   DollarSign,
   MousePointer2
 } from 'lucide-react';
-import { ICON_MAP } from '../lib/icons';
+import { resolveNodeIcon } from '../lib/icons';
 import { useFunnelStore } from '../store/useFunnelStore';
 import { cn } from '../lib/utils';
-import { NodeStatus } from '../types';
+import {
+  getDefaultOutcome,
+  getFunnelEventLabel,
+  getFunnelProfileDefinition,
+  inferFunnelNodeProfile,
+  isRemainingOutcome,
+  type FunnelEdgeEvent,
+  type NodeStatus,
+  type TrafficCostMode,
+} from '../types';
 import { useTranslation } from 'react-i18next';
 
 type TabType = 'general' | 'planning' | 'strategy';
@@ -38,6 +46,7 @@ export const ConfigModal = () => {
     setIsConfigModalOpen,
     setSelectedNodeId,
     updateNodeData,
+    updateEdgeData,
     deleteNode,
     unlinkNote
   } = useFunnelStore();
@@ -47,6 +56,17 @@ export const ConfigModal = () => {
   const node = nodes.find((n) => n.id === selectedNodeId);
 
   const isLinked = node ? edges.some(e => e.source === node.id || e.target === node.id) : false;
+  const isProductNode = node
+    ? node.data.type === 'product'
+      || node.data.category === 'Produto'
+      || node.data.flowRole === 'purchase'
+      || node.data.flowRole === 'offer'
+    : false;
+  const isTrafficSourceNode = node
+    ? node.data.flowRole === 'traffic_source' || node.data.category === 'Rede Social'
+    : false;
+  const isMembershipDelivery = node?.data.type === 'membership';
+  const isGroupDelivery = node?.data.type === 'group_delivery';
 
   const handleClose = () => {
     setIsConfigModalOpen(false);
@@ -61,6 +81,23 @@ export const ConfigModal = () => {
   };
 
   if (!node || !isConfigModalOpen) return null;
+
+  const profile = inferFunnelNodeProfile(node.data);
+  const profileDefinition = getFunnelProfileDefinition(profile);
+  const defaultOutcome = getDefaultOutcome(node.data);
+  const outgoingEdges = edges.filter((edge) => edge.source === node.id);
+
+  const updateOutgoingEvent = (edgeId: string, event: FunnelEdgeEvent) => {
+    const isOfferAcceptance = event === 'offer_accepted' || event === 'downsell_accepted';
+    updateEdgeData(edgeId, {
+      event,
+      rateBase: isOfferAcceptance ? 'eligible_buyers' : 'source_volume',
+      branchMode: isRemainingOutcome(event) ? 'complementary' : 'sequential',
+    });
+  };
+
+  const trafficCostMode: TrafficCostMode = node.data.costMode
+    || (Number.isFinite(Number(node.data.cpc)) && Number(node.data.cpc) > 0 ? 'cpc' : 'none');
 
   const tabs = [
     { id: 'general', label: t('flow.config.tabs.general'), icon: Layout, color: 'text-blue-500', bg: 'bg-blue-500/10' },
@@ -95,10 +132,12 @@ export const ConfigModal = () => {
           <div className="px-6 py-3 border-b border-white/5 flex items-center justify-between bg-white/[0.01]">
             <div className="flex items-center gap-4">
               <div className={cn('w-8 h-8 rounded-lg flex items-center justify-center glass border border-white/10', node.data.color)}>
-                {node.data.icon?.startsWith('http') ? (
-                  <img src={node.data.icon} alt={node.data.label} className="w-5 h-5 object-contain" referrerPolicy="no-referrer" />
-                ) : (() => {
-                  const IconComp = ICON_MAP[node.data.type] || StickyNote;
+                {(() => {
+                  const nodeIcon = resolveNodeIcon(node.data.type, node.data.icon);
+                  if (typeof nodeIcon === 'string') {
+                    return <img src={nodeIcon} alt={node.data.label} className="w-5 h-5 object-contain" referrerPolicy="no-referrer" />;
+                  }
+                  const IconComp = nodeIcon;
                   return <IconComp size={20} className="opacity-80" />;
                 })()}
               </div>
@@ -167,6 +206,33 @@ export const ConfigModal = () => {
                           />
                         </div>
 
+                        {!node.data.isNote && profileDefinition.outcomes.length > 0 && (
+                          <div className="rounded-2xl border border-[#27CBEF]/20 bg-[#27CBEF]/5 p-5 space-y-4">
+                            <div>
+                              <p className="text-[10px] font-black text-[#27CBEF] uppercase tracking-widest">Função no fluxo</p>
+                              <p className="mt-1 text-xs font-bold text-white">{profileDefinition.label}</p>
+                              <p className="mt-1 text-[10px] leading-relaxed text-slate-400">
+                                Este nó acompanha <span className="font-bold text-slate-200">{profileDefinition.metricLabel}</span> e mantém os detalhes da estratégia fora do canvas.
+                              </p>
+                            </div>
+
+                            {profileDefinition.outcomes.length > 1 && (
+                              <div className="space-y-2">
+                                <label className="text-[9px] font-black text-slate-500 uppercase tracking-widest">Resultado padrão para novas conexões</label>
+                                <select
+                                  value={defaultOutcome}
+                                  onChange={(event) => updateNodeData(node.id, { defaultOutcome: event.target.value as FunnelEdgeEvent, simulationProfile: profile })}
+                                  className="w-full rounded-xl border border-white/10 bg-[#111722] px-4 py-3 text-xs font-bold text-white outline-none focus:border-[#27CBEF]/50"
+                                >
+                                  {profileDefinition.outcomes.map((outcome) => (
+                                    <option key={outcome.event} value={outcome.event}>{outcome.label}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+                          </div>
+                        )}
+
                         {node.data.isNote ? (
                           <div className="space-y-6">
                             <div className="space-y-2">
@@ -189,7 +255,7 @@ export const ConfigModal = () => {
                               </button>
                             )}
                           </div>
-                        ) : node.data.type === 'product' ? (
+                        ) : isProductNode ? (
                           <div className="space-y-6">
                             <div className="space-y-2">
                               <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('flow.config.product_type')}</label>
@@ -203,7 +269,11 @@ export const ConfigModal = () => {
                                 ].map((type) => (
                                   <button
                                     key={type.id}
-                                    onClick={() => updateNodeData(node.id, { productType: type.id })}
+                                    onClick={() => updateNodeData(node.id, {
+                                      productType: type.id,
+                                      flowRole: ['principal', 'gratis'].includes(type.id) ? 'purchase' : 'offer',
+                                      simulationProfile: ['principal', 'gratis'].includes(type.id) ? 'product' : 'offer',
+                                    })}
                                     className={cn(
                                       "flex items-center gap-3 p-3 rounded-xl border transition-all",
                                       node.data.productType === type.id
@@ -251,7 +321,7 @@ export const ConfigModal = () => {
                               </div>
                             </div>
                           </div>
-                        ) : node.data.category === 'Rede Social' ? (
+                        ) : isTrafficSourceNode ? (
                           <div className="space-y-6">
                             <div className="space-y-2">
                               <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('flow.config.initial_visits')}</label>
@@ -267,6 +337,37 @@ export const ConfigModal = () => {
                               </div>
                             </div>
 
+                            <div className="space-y-2">
+                              <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('flow.config.campaign_cost_mode')}</label>
+                              <select
+                                value={trafficCostMode}
+                                onChange={(e) => updateNodeData(node.id, { costMode: e.target.value as TrafficCostMode })}
+                                className="w-full bg-[#111722] border border-white/10 rounded-2xl px-6 py-4 text-sm font-bold text-white focus:border-[#27CBEF]/50 focus:ring-4 focus:ring-[#27CBEF]/5 transition-all outline-none"
+                              >
+                                <option value="cpc">{t('flow.config.cost_mode_cpc')}</option>
+                                <option value="budget">{t('flow.config.cost_mode_budget')}</option>
+                                <option value="none">{t('flow.config.cost_mode_none')}</option>
+                              </select>
+                            </div>
+
+                            {trafficCostMode === 'budget' && (
+                              <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('flow.config.campaign_budget')}</label>
+                                <div className="relative group">
+                                  <DollarSign size={18} className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-emerald-500 transition-colors" />
+                                  <input
+                                    type="number"
+                                    min="0"
+                                    step="0.01"
+                                    value={node.data.campaignBudget || 0}
+                                    onChange={(e) => updateNodeData(node.id, { campaignBudget: Number(e.target.value) })}
+                                    placeholder="0.00"
+                                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl pl-16 pr-6 py-4 text-lg text-white focus:border-emerald-500/50 focus:ring-4 focus:ring-emerald-500/5 transition-all outline-none"
+                                  />
+                                </div>
+                              </div>
+                            )}
+
                             <div className="grid grid-cols-2 gap-6">
                               <div className="space-y-2">
                                 <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('flow.config.cpc')}</label>
@@ -276,9 +377,10 @@ export const ConfigModal = () => {
                                     type="number"
                                     step="0.01"
                                     value={node.data.cpc || 0}
+                                    disabled={trafficCostMode !== 'cpc'}
                                     onChange={(e) => updateNodeData(node.id, { cpc: Number(e.target.value) })}
                                     placeholder="0.00"
-                                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl pl-16 pr-6 py-4 text-lg text-white focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/5 transition-all outline-none"
+                                    className="w-full bg-white/[0.03] border border-white/10 rounded-2xl pl-16 pr-6 py-4 text-lg text-white focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/5 transition-all outline-none disabled:cursor-not-allowed disabled:opacity-40"
                                   />
                                 </div>
                               </div>
@@ -298,7 +400,7 @@ export const ConfigModal = () => {
                             </div>
                           </div>
                         ) : (
-                          <div className="space-y-2">
+                          <div className="space-y-6">
                             <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('flow.config.destination_url')}</label>
                             <div className="relative group">
                               <Link2 size={18} className="absolute left-6 top-1/2 -translate-y-1/2 text-slate-600 group-focus-within:text-blue-500 transition-colors" />
@@ -310,11 +412,45 @@ export const ConfigModal = () => {
                                 className="w-full bg-white/[0.03] border border-white/10 rounded-2xl pl-16 pr-6 py-4 text-lg text-white focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/5 transition-all outline-none"
                               />
                             </div>
+                            {isMembershipDelivery && (
+                              <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Plataforma da area de membros</label>
+                                <select
+                                  value={node.data.deliveryPlatform || ''}
+                                  onChange={(event) => updateNodeData(node.id, { deliveryPlatform: event.target.value || undefined })}
+                                  className="w-full bg-[#111722] border border-white/10 rounded-2xl px-6 py-4 text-sm font-bold text-white focus:border-[#27CBEF]/50 focus:ring-4 focus:ring-[#27CBEF]/5 transition-all outline-none"
+                                >
+                                  <option value="">Nao definida</option>
+                                  <option value="supercheckout">Super Checkout</option>
+                                  <option value="hotmart">Hotmart</option>
+                                  <option value="kiwify">Kiwify</option>
+                                  <option value="eduzz">Eduzz</option>
+                                  <option value="other">Outra</option>
+                                </select>
+                              </div>
+                            )}
+                            {isGroupDelivery && (
+                              <div className="space-y-2">
+                                <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">Plataforma do grupo</label>
+                                <select
+                                  value={node.data.deliveryPlatform || ''}
+                                  onChange={(event) => updateNodeData(node.id, { deliveryPlatform: event.target.value || undefined })}
+                                  className="w-full bg-[#111722] border border-white/10 rounded-2xl px-6 py-4 text-sm font-bold text-white focus:border-[#27CBEF]/50 focus:ring-4 focus:ring-[#27CBEF]/5 transition-all outline-none"
+                                >
+                                  <option value="">Nao definida</option>
+                                  <option value="whatsapp">WhatsApp</option>
+                                  <option value="telegram">Telegram</option>
+                                  <option value="discord">Discord</option>
+                                  <option value="other">Outro</option>
+                                </select>
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
 
-                      <div className="space-y-2">
+                      <div className="space-y-6">
+                        <div className="space-y-2">
                         <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1">{t('flow.config.operational_status')}</label>
                         <div className="grid grid-cols-1 gap-3">
                           {statusOptions.map((opt) => (
@@ -338,6 +474,50 @@ export const ConfigModal = () => {
                             </button>
                           ))}
                         </div>
+                        </div>
+
+                        {!node.data.isNote && (
+                          <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-5 space-y-3">
+                            <div>
+                              <p className="text-[10px] font-black text-white uppercase tracking-widest">Saídas conectadas</p>
+                              <p className="mt-1 text-[10px] leading-relaxed text-slate-500">
+                                Defina o que cada caminho representa. Resultados negativos complementares usam automaticamente o restante da base.
+                              </p>
+                            </div>
+
+                            {outgoingEdges.length === 0 ? (
+                              <p className="rounded-xl border border-dashed border-white/10 px-4 py-3 text-[10px] font-bold text-slate-500">
+                                Conecte este nó a uma próxima etapa para classificar o resultado.
+                              </p>
+                            ) : outgoingEdges.map((edge) => {
+                              const target = nodes.find((candidate) => candidate.id === edge.target);
+                              const edgeEvent = edge.data?.event || defaultOutcome;
+                              const isAutomaticRemainder = isRemainingOutcome(edgeEvent);
+                              const outcomeOptions = profileDefinition.outcomes.some((outcome) => outcome.event === edgeEvent)
+                                ? profileDefinition.outcomes
+                                : [{ event: edgeEvent, label: getFunnelEventLabel(edgeEvent) }, ...profileDefinition.outcomes];
+
+                              return (
+                                <div key={edge.id} className="rounded-xl border border-white/10 bg-black/20 p-3 space-y-2">
+                                  <div className="flex items-center justify-between gap-3">
+                                    <span className="truncate text-[10px] font-bold text-slate-300">Para: {target?.data.label || 'Etapa removida'}</span>
+                                    {isAutomaticRemainder && <span className="shrink-0 text-[8px] font-black uppercase tracking-widest text-amber-400">restante automático</span>}
+                                  </div>
+                                  <select
+                                    value={edgeEvent}
+                                    onChange={(event) => updateOutgoingEvent(edge.id, event.target.value as FunnelEdgeEvent)}
+                                    className="w-full rounded-lg border border-white/10 bg-[#111722] px-3 py-2 text-[10px] font-bold text-white outline-none focus:border-[#27CBEF]/50"
+                                  >
+                                    {outcomeOptions.map((outcome) => (
+                                      <option key={outcome.event} value={outcome.event}>{outcome.label}</option>
+                                    ))}
+                                  </select>
+                                  <p className="text-[9px] text-slate-500">Resultado atual: {getFunnelEventLabel(edgeEvent)}</p>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </motion.div>

@@ -4,7 +4,7 @@ import {
   Save, 
   Share2, 
   LayoutGrid, 
-  LayoutTemplate,
+  FilePlus2,
   Link2, 
   FileText, 
   Play, 
@@ -28,14 +28,17 @@ import {
   PhoneCall,
   Clock,
   Package,
+  Database,
   ChevronLeft,
   ChevronRight,
-  Rocket
+  Rocket,
+  BookOpen,
+  FileDown
 } from 'lucide-react';
 import { useFunnelStore } from '../store/useFunnelStore';
-import { type FunnelNode } from '../types';
+import { inferFlowRole, type FunnelNode, type ProductType } from '../types';
 import { cn } from '../lib/utils';
-import { useNavigate } from 'react-router';
+import { resolveNodeIcon } from '../lib/icons';
 import { useTranslation } from 'react-i18next';
 
 const NODE_TYPES = [
@@ -50,14 +53,26 @@ const NODE_TYPES = [
       { type: 'youtube', label: 'YouTube', icon: 'https://cdn.simpleicons.org/youtube/FF0000', isLogo: true, color: 'bg-red-500/10 text-red-500' },
       { type: 'youtube_short', label: 'YT Shorts', icon: 'https://cdn.simpleicons.org/youtubeshorts/FF0000', isLogo: true, color: 'bg-red-600/10 text-red-600' },
       { type: 'facebook', label: 'Facebook', icon: 'https://cdn.simpleicons.org/facebook/1877F2', isLogo: true, color: 'bg-blue-600/10 text-blue-500' },
+      { type: 'google', label: 'Google Ads', icon: 'https://cdn.simpleicons.org/google/4285F4', isLogo: true, color: 'bg-blue-500/10 text-blue-400' },
       { type: 'kwai', label: 'Kwai', icon: 'https://cdn.simpleicons.org/kuaishou/FF5001', isLogo: true, color: 'bg-orange-500/10 text-orange-500' },
-      { type: 'linkedin', label: 'LinkedIn', icon: 'https://cdn.simpleicons.org/linkedin/0A66C2', isLogo: true, color: 'bg-blue-700/10 text-blue-600' },
+      { type: 'linkedin', label: 'LinkedIn', icon: 'https://api.iconify.design/simple-icons/linkedin.svg?color=%230A66C2', isLogo: true, color: 'bg-blue-700/10 text-blue-600' },
       { type: 'x', label: 'X (Twitter)', icon: 'https://cdn.simpleicons.org/x/FFFFFF', isLogo: true, color: 'bg-slate-800/10 text-white' },
       { type: 'pinterest', label: 'Pinterest', icon: 'https://cdn.simpleicons.org/pinterest/BD081C', isLogo: true, color: 'bg-red-500/10 text-red-600' },
       { type: 'twitch', label: 'Twitch', icon: 'https://cdn.simpleicons.org/twitch/9146FF', isLogo: true, color: 'bg-[#27CBEF]/10 text-[#27CBEF]' },
       { type: 'discord', label: 'Discord', icon: 'https://cdn.simpleicons.org/discord/5865F2', isLogo: true, color: 'bg-[#27CBEF]/10 text-[#27CBEF]' },
       { type: 'threads', label: 'Threads', icon: 'https://cdn.simpleicons.org/threads/FFFFFF', isLogo: true, color: 'bg-slate-900/10 text-white' },
     ]
+  },
+  {
+    category: 'Aquisição',
+    id: 'acquisition',
+    icon: Repeat,
+    color: 'text-violet-400',
+    items: [
+      { type: 'remarketing', label: 'Remarketing', icon: Repeat, color: 'bg-violet-500/10 text-violet-400', audienceStrategy: 'remarketing' },
+      { type: 'referral', label: 'Indicação / Afiliado', icon: Users, color: 'bg-cyan-500/10 text-cyan-400', acquisitionType: 'referral' },
+      { type: 'owned_audience', label: 'Base própria', icon: Database, color: 'bg-sky-500/10 text-sky-400', acquisitionType: 'owned' },
+    ],
   },
   { 
     category: 'Página', 
@@ -69,6 +84,8 @@ const NODE_TYPES = [
       { type: 'vsl', label: 'Página VSL', icon: Play, color: 'bg-[#27CBEF]/10 text-[#27CBEF]' },
       { type: 'webinar', label: 'Webinar', icon: Radio, color: 'bg-[#27CBEF]/10 text-[#27CBEF]' },
       { type: 'bio', label: 'Link Bio', icon: Link2, color: 'bg-green-500/10 text-green-500' },
+      { type: 'website', label: 'Site', icon: Globe, color: 'bg-indigo-500/10 text-indigo-400' },
+      { type: 'blog', label: 'Blog', icon: BookOpen, color: 'bg-fuchsia-500/10 text-fuchsia-400' },
     ]
   },
   { 
@@ -94,14 +111,26 @@ const NODE_TYPES = [
       { type: 'upsell', label: 'Upsell', icon: ArrowUpCircle, color: 'bg-amber-500/10 text-amber-500' },
       { type: 'downsell', label: 'Downsell', icon: ArrowDownCircle, color: 'bg-orange-500/10 text-orange-500' },
       { type: 'discount', label: 'Desconto', icon: Percent, color: 'bg-rose-500/10 text-rose-500' },
-      { type: 'abandonment', label: 'Recuperação', icon: ShoppingCart, color: 'bg-slate-500/10 text-slate-400' },
+      { type: 'cart_recovery', label: 'Recuperação de Carrinho', icon: ShoppingCart, color: 'bg-slate-500/10 text-slate-400' },
       { type: 'subscription', label: 'Assinatura', icon: Repeat, color: 'bg-[#27CBEF]/10 text-[#27CBEF]' },
-      { type: 'membership', label: 'Membros', icon: Lock, color: 'bg-[#27CBEF]/10 text-[#27CBEF]' },
       { type: 'trial', label: 'Teste Grátis', icon: Clock, color: 'bg-sky-500/10 text-sky-400' },
       { type: 'bundle', label: 'Combo/Bundle', icon: Package, color: 'bg-[#27CBEF]/10 text-[#27CBEF]' },
       { type: 'sales_call', label: 'Call Vendas', icon: PhoneCall, color: 'bg-blue-500/10 text-blue-400' },
-      { type: 'thankyou', label: 'Obrigado', icon: CheckCircle, color: 'bg-emerald-500/10 text-emerald-400' },
     ]
+  },
+  {
+    category: 'Entregáveis',
+    id: 'deliverables',
+    icon: Package,
+    color: 'text-sky-400',
+    items: [
+      { type: 'thankyou', label: 'Obrigado', icon: CheckCircle, color: 'bg-emerald-500/10 text-emerald-400' },
+      { type: 'community_delivery', label: 'Comunidade', icon: Users, color: 'bg-sky-500/10 text-sky-400' },
+      { type: 'group_delivery', label: 'Grupo', icon: Users, color: 'bg-teal-500/10 text-teal-400' },
+      { type: 'direct_link', label: 'Link direto', icon: Link2, color: 'bg-blue-500/10 text-blue-400' },
+      { type: 'pdf_delivery', label: 'PDF', icon: FileDown, color: 'bg-rose-500/10 text-rose-400' },
+      { type: 'membership', label: 'Área de Membros', icon: Lock, color: 'bg-[#27CBEF]/10 text-[#27CBEF]' },
+    ],
   },
 ];
 
@@ -110,19 +139,25 @@ const QUICK_ADD_ITEMS = [
   { type: 'note', label: 'Nota', icon: StickyNote, color: 'bg-amber-500/10 text-amber-500' },
 ];
 
-export const Toolbar = ({ onAutoLayout, onExportImage, onExportJson, onSave }: { 
+export const Toolbar = ({ onAutoLayout, onExportImage, onExportJson, onSave, onNewProject }: {
   onAutoLayout: () => void; 
   onExportImage: () => void;
   onExportJson: () => void;
   onSave: () => void;
+  onNewProject: () => void;
 }) => {
   const { t } = useTranslation('admin');
-  const navigate = useNavigate();
   const { addNode, viewport, activeCategory, setActiveCategory } = useFunnelStore();
   const shelfRef = useRef<HTMLDivElement>(null);
+  const scrollbarDragRef = useRef({
+    active: false,
+    startX: 0,
+    startScrollLeft: 0,
+  });
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(false);
+  const [isDraggingShelf, setIsDraggingShelf] = useState(false);
 
   const updateScrollState = () => {
     if (shelfRef.current) {
@@ -137,12 +172,51 @@ export const Toolbar = ({ onAutoLayout, onExportImage, onExportJson, onSave }: {
   useEffect(() => {
     const shelf = shelfRef.current;
     if (shelf && activeCategory) {
+      shelf.scrollLeft = 0;
       shelf.addEventListener('scroll', updateScrollState);
       // Initial check
       setTimeout(updateScrollState, 100);
       return () => shelf.removeEventListener('scroll', updateScrollState);
     }
   }, [activeCategory]);
+
+  // Dragging is intentionally limited to the blue scrollbar thumb. The shelf
+  // itself must keep normal button semantics so clicking a node adds it.
+  const handleScrollbarPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0 || !shelfRef.current) return;
+
+    event.preventDefault();
+    scrollbarDragRef.current = {
+      active: true,
+      startX: event.clientX,
+      startScrollLeft: shelfRef.current.scrollLeft,
+    };
+    setIsDraggingShelf(true);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+
+  const handleScrollbarPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const shelf = shelfRef.current;
+    const dragState = scrollbarDragRef.current;
+    if (!shelf || !dragState.active) return;
+
+    const track = event.currentTarget.parentElement;
+    const maxScroll = Math.max(0, shelf.scrollWidth - shelf.clientWidth);
+    const maxThumbTravel = Math.max(1, (track?.clientWidth ?? event.currentTarget.clientWidth) - event.currentTarget.clientWidth);
+    const distance = event.clientX - dragState.startX;
+
+    event.preventDefault();
+    shelf.scrollLeft = Math.max(
+      0,
+      Math.min(maxScroll, dragState.startScrollLeft + (distance * maxScroll) / maxThumbTravel),
+    );
+  };
+
+  const handleScrollbarPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    scrollbarDragRef.current.active = false;
+    setIsDraggingShelf(false);
+  };
 
   const scroll = (direction: 'left' | 'right') => {
     if (shelfRef.current) {
@@ -157,15 +231,25 @@ export const Toolbar = ({ onAutoLayout, onExportImage, onExportJson, onSave }: {
 
   const handleWheel = (e: React.WheelEvent) => {
     if (shelfRef.current) {
-      if (e.deltaY !== 0) {
-        shelfRef.current.scrollLeft += e.deltaY;
+      const wheelDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (wheelDelta !== 0) {
+        e.preventDefault();
+        shelfRef.current.scrollLeft += wheelDelta;
       }
     }
   };
 
   const handleAddNode = (item: any, category: string) => {
     const id = `${item.type}-${Date.now()}`;
-    const categoryToSet = item.type === 'product' ? t('flow.toolbar.categories.product') : (item.type === 'note' ? t('flow.toolbar.categories.note') : category);
+    const isCommercialItem = ['product', 'orderbump', 'upsell', 'downsell'].includes(item.type);
+    const categoryToSet = isCommercialItem
+      ? t('flow.toolbar.categories.product')
+      : (item.type === 'note' ? t('flow.toolbar.categories.note') : category);
+    const productType: ProductType | undefined = item.type === 'product'
+      ? 'principal'
+      : isCommercialItem
+        ? item.type as ProductType
+        : undefined;
     const newNode: FunnelNode = {
       id,
       type: 'funnelNode',
@@ -176,12 +260,20 @@ export const Toolbar = ({ onAutoLayout, onExportImage, onExportJson, onSave }: {
       data: {
         label: item.label,
         type: item.type,
-        icon: item.isLogo ? item.icon : item.type,
+        icon: (() => {
+          const nodeIcon = resolveNodeIcon(item.type, item.isLogo ? item.icon : undefined);
+          return typeof nodeIcon === 'string' ? nodeIcon : item.type;
+        })(),
         color: item.color,
         category: categoryToSet,
         notes: '',
         status: 'ativo',
-        productType: item.type === 'product' ? 'principal' : undefined,
+        productType,
+        ...(item.acquisitionType ? { acquisitionType: item.acquisitionType } : {}),
+        ...(item.audienceStrategy ? { audienceStrategy: item.audienceStrategy } : {}),
+        flowRole: isCommercialItem
+          ? (item.type === 'product' ? 'purchase' : 'offer')
+          : inferFlowRole({ type: item.type, category: categoryToSet, isNote: item.type === 'note' }),
         isNote: item.type === 'note',
       },
     };
@@ -194,20 +286,31 @@ export const Toolbar = ({ onAutoLayout, onExportImage, onExportJson, onSave }: {
     page: t('flow.toolbar.categories.page'),
     channel: t('flow.toolbar.categories.channel'),
     conversion: t('flow.toolbar.categories.conversion'),
+    acquisition: t('flow.toolbar.categories.acquisition'),
+    deliverables: t('flow.toolbar.categories.deliverables'),
   };
 
   const itemLabels: Record<string, string> = {
     vsl: t('flow.toolbar.items.vsl_page'),
+    website: t('flow.toolbar.items.website'),
+    blog: t('flow.toolbar.items.blog'),
     discount: t('flow.toolbar.items.discount'),
     abandonment: t('flow.toolbar.items.recovery'),
+    cart_recovery: t('flow.toolbar.items.cart_recovery'),
     subscription: t('flow.toolbar.items.subscription'),
-    membership: t('flow.toolbar.items.members'),
+    membership: t('flow.toolbar.items.member_area'),
     trial: t('flow.toolbar.items.free_trial'),
     sales_call: t('flow.toolbar.items.sales_call'),
     thankyou: t('flow.toolbar.items.thank_you'),
     product: t('flow.toolbar.items.product'),
     note: t('flow.toolbar.items.note'),
     grupo: t('flow.toolbar.items.group'),
+    referral: t('flow.toolbar.items.referral'),
+    owned_audience: t('flow.toolbar.items.owned_audience'),
+    community_delivery: t('flow.toolbar.items.community'),
+    group_delivery: t('flow.toolbar.items.group'),
+    direct_link: t('flow.toolbar.items.direct_link'),
+    pdf_delivery: t('flow.toolbar.items.pdf'),
   };
 
   const localizeItem = (item: any) => ({ ...item, label: itemLabels[item.type] || item.label });
@@ -267,9 +370,10 @@ export const Toolbar = ({ onAutoLayout, onExportImage, onExportJson, onSave }: {
                 onWheel={handleWheel}
                 style={{
                   maskImage: 'linear-gradient(to right, transparent, black 64px, black calc(100% - 64px), transparent)',
-                  WebkitMaskImage: 'linear-gradient(to right, transparent, black 64px, black calc(100% - 64px), transparent)'
+                  WebkitMaskImage: 'linear-gradient(to right, transparent, black 64px, black calc(100% - 64px), transparent)',
+                  touchAction: 'pan-y',
                 }}
-                className="flex-1 flex items-center gap-8 overflow-x-auto pt-8 pb-8 no-scrollbar scroll-smooth px-20 snap-x snap-mandatory"
+                className="flex-1 flex items-center gap-8 overflow-x-auto pt-8 pb-8 no-scrollbar px-20 snap-x snap-mandatory select-none scroll-smooth"
               >
                 {activeGroup.items.map((item) => (
                   <button
@@ -319,10 +423,22 @@ export const Toolbar = ({ onAutoLayout, onExportImage, onExportJson, onSave }: {
             </div>
             
             {/* Custom Scrollbar Indicator */}
-            <div className="w-full h-1 bg-white/5 rounded-full mt-2 overflow-hidden">
+            <div className="relative w-full h-2 bg-white/5 rounded-full mt-2 overflow-hidden">
               <motion.div 
-                className="h-full bg-[#27CBEF] w-1/3 rounded-full"
-                animate={{ x: `${scrollProgress * 2}%` }} // Adjusted for 1/3 width
+                className={cn(
+                  "absolute left-0 top-0 h-full bg-[#27CBEF] w-1/3 rounded-full cursor-grab touch-none",
+                  isDraggingShelf && "cursor-grabbing",
+                )}
+                animate={{ left: `${scrollProgress * (2 / 3)}%` }}
+                onPointerDown={handleScrollbarPointerDown}
+                onPointerMove={handleScrollbarPointerMove}
+                onPointerUp={handleScrollbarPointerUp}
+                onPointerCancel={handleScrollbarPointerUp}
+                role="scrollbar"
+                aria-label="Navegar pelos nós"
+                aria-valuenow={Math.round(scrollProgress)}
+                aria-valuemin={0}
+                aria-valuemax={100}
               />
             </div>
           </motion.div>
@@ -366,11 +482,12 @@ export const Toolbar = ({ onAutoLayout, onExportImage, onExportJson, onSave }: {
             <LayoutGrid size={18} />
           </button>
           <button
-            onClick={() => navigate('/admin/flow')}
-            title={t('flow.toolbar.my_funnels')}
+            onClick={onNewProject}
+            title={t('flow.toolbar.new_project')}
+            aria-label={t('flow.toolbar.new_project')}
             className="w-10 h-10 flex items-center justify-center glass rounded-xl hover:bg-white/10 text-[#27CBEF] transition-all shadow-lg shadow-[#27CBEF]/10"
           >
-            <LayoutTemplate size={18} />
+            <FilePlus2 size={18} />
           </button>
           <button
             onClick={onSave}

@@ -29,11 +29,5 @@ export const useAutoSave = () => {
 
 export const saveFunnelManually = async (id: string | undefined, data: any, name?: string) => {
   if (!id) return false;
-  try {
-    await saveFunnel(id, data, name, true);
-    return true;
-  } catch (e) {
-    console.error(e);
-    return false;
-  }
+  return saveFunnel(id, data, name, true);
 };

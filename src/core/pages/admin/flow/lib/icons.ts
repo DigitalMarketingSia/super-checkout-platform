@@ -10,7 +10,6 @@ import {
   ArrowDownCircle,
   CheckCircle, 
   StickyNote,
-  Smartphone,
   Zap,
   Percent,
   ShoppingCart,
@@ -19,11 +18,16 @@ import {
   PhoneCall,
   Clock,
   Package,
-  Send
+  Database,
+  Globe,
+  BookOpen,
+  FileDown
 } from 'lucide-react';
 
 export const ICON_MAP: Record<string, any> = {
   bio: Link2,
+  website: Globe,
+  blog: BookOpen,
   landing: FileText,
   vsl: Play,
   webinar: Radio,
@@ -35,22 +39,49 @@ export const ICON_MAP: Record<string, any> = {
   downsell: ArrowDownCircle,
   discount: Percent,
   abandonment: ShoppingCart,
+  cart_recovery: ShoppingCart,
+  remarketing: Repeat,
+  referral: Users,
+  owned_audience: Database,
   subscription: Repeat,
   membership: Lock,
+  community_delivery: Users,
+  group_delivery: Users,
+  direct_link: Link2,
+  pdf_delivery: FileDown,
   trial: Clock,
   bundle: Package,
   sales_call: PhoneCall,
   thankyou: CheckCircle,
   note: StickyNote,
-  product_main: Package,
   product_bump: Zap,
   product_upsell: ArrowUpCircle,
   product_downsell: ArrowDownCircle,
-  facebook: Smartphone,
-  instagram: Smartphone,
-  tiktok: Smartphone,
-  youtube: Play,
-  linkedin: Users,
-  whatsapp: PhoneCall,
-  telegram: Send,
+  facebook: 'https://cdn.simpleicons.org/facebook/1877F2',
+  instagram: 'https://cdn.simpleicons.org/instagram/E4405F',
+  tiktok: 'https://cdn.simpleicons.org/tiktok/FFFFFF',
+  youtube: 'https://cdn.simpleicons.org/youtube/FF0000',
+  youtube_short: 'https://cdn.simpleicons.org/youtubeshorts/FF0000',
+  google: 'https://cdn.simpleicons.org/google/4285F4',
+  kwai: 'https://cdn.simpleicons.org/kuaishou/FF5001',
+  linkedin: 'https://api.iconify.design/simple-icons/linkedin.svg?color=%230A66C2',
+  x: 'https://cdn.simpleicons.org/x/FFFFFF',
+  pinterest: 'https://cdn.simpleicons.org/pinterest/BD081C',
+  twitch: 'https://cdn.simpleicons.org/twitch/9146FF',
+  discord: 'https://cdn.simpleicons.org/discord/5865F2',
+  threads: 'https://cdn.simpleicons.org/threads/FFFFFF',
+  whatsapp: 'https://cdn.simpleicons.org/whatsapp/25D366',
+  telegram: 'https://cdn.simpleicons.org/telegram/26A6E2',
+  product: Package,
+  product_main: Package,
+  product_orderbump: Zap,
+};
+
+export const resolveNodeIcon = (type: string, configuredIcon?: string) => {
+  if (configuredIcon === 'https://cdn.simpleicons.org/linkedin/0A66C2'
+    || configuredIcon === 'https://cdn.simpleicons.org/linkedin/0077B5') {
+    return ICON_MAP.linkedin;
+  }
+  if (configuredIcon?.startsWith('http')) return configuredIcon;
+  return ICON_MAP[type] || StickyNote;
 };

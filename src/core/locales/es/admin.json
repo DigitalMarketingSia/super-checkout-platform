@@ -1270,6 +1270,7 @@
       "quick_add": "Agregar r?pido",
       "auto_layout": "Autoorganizar",
       "my_funnels": "Mis embudos",
+      "new_project": "Nuevo proyecto",
       "save": "Guardar",
       "export_png": "Exportar PNG",
       "export_json": "Exportar JSON",
@@ -1278,21 +1279,32 @@
         "page": "P?gina",
         "channel": "Canal",
         "conversion": "Conversi?n",
+        "acquisition": "Adquisici?n",
+        "deliverables": "Entregables",
         "product": "Producto",
         "note": "Nota"
       },
       "items": {
-        "vsl_page": "P?gina VSL",
+    "vsl_page": "P?gina VSL",
+    "website": "Sitio web",
+    "blog": "Blog",
         "discount": "Descuento",
         "recovery": "Recuperaci?n",
+        "cart_recovery": "Recuperaci?n de carrito",
+        "referral": "Referidos / afiliado",
+        "owned_audience": "Base propia",
+        "community": "Comunidad",
         "subscription": "Suscripci?n",
-        "members": "Miembros",
+    "members": "Miembros",
+    "member_area": "Área de miembros",
         "free_trial": "Prueba gratis",
         "sales_call": "Llamada de ventas",
         "thank_you": "Gracias",
         "product": "Producto",
         "note": "Nota",
-        "group": "Grupo"
+    "group": "Grupo",
+    "direct_link": "Enlace directo",
+    "pdf": "PDF"
       }
     },
     "sidebar": {
@@ -1327,11 +1339,47 @@
       "notes_placeholder": "Describe el objetivo de esta etapa...",
       "advanced_config": "Configuraci?n avanzada",
       "delete_confirm": "?Eliminar este nodo del embudo?",
-      "remove_node": "Eliminar nodo"
+      "remove_node": "Eliminar nodo",
+      "close": "Cerrar",
+      "quick_title": "Edición rápida",
+      "quick_description": "Ajusta los números que realmente cambian el resultado de este nodo.",
+      "quick_result": "Resultado",
+      "quick_value": "Valor",
+      "quick_unit_value": "por unidad",
+      "quick_profile": "Función",
+      "quick_contextual": "configuración contextual",
+      "quick_primary_purchase": "Compra del producto principal",
+      "quick_order_bump": "Aceptación del order bump",
+      "quick_next_step": "siguiente etapa",
+      "quick_remaining": "restante",
+      "quick_auto_remainder": "Calculado automáticamente",
+      "quick_conversions": "Conversiones principales",
+      "quick_conversion_help": "Define la tasa para la siguiente etapa. Los resultados negativos usan el público restante automáticamente.",
+      "advanced_hint": "más opciones",
+      "source_type": "Tipo de origen",
+      "source_not_defined": "No definido",
+      "audience_strategy": "Estrategia de audiencia",
+    "strategy_not_defined": "No definida",
+    "destination_url": "URL de destino",
+    "member_area_platform": "Plataforma del área de miembros",
+    "group_platform": "Plataforma del grupo",
+    "platform_not_defined": "No definida",
+    "platform_other": "Otra"
+    },
+    "acquisition_types": {
+      "paid": "De pago",
+      "organic": "Orgánico",
+      "owned": "Base propia",
+      "referral": "Referidos",
+      "affiliate": "Afiliado"
+    },
+    "audience_strategies": {
+      "remarketing": "Remarketing"
     },
     "context_menu": {
       "open_link": "Abrir enlace",
       "settings": "Configuraci?n",
+      "duplicate": "Duplicar nodo",
       "unlink": "Desvincular",
       "delete": "Eliminar"
     },
@@ -1361,6 +1409,11 @@
       "initial_visits": "Volumen inicial de visitas",
       "initial_visits_placeholder": "Ej: 1000",
       "cpc": "CPC (costo por clic)",
+      "campaign_cost_mode": "Como calcular el costo",
+      "cost_mode_cpc": "CPC x visitas",
+      "cost_mode_budget": "Presupuesto fijo",
+      "cost_mode_none": "Sin costo de campaña",
+      "campaign_budget": "Presupuesto de campaña",
       "destination_url": "URL de destino",
       "operational_status": "Estado operativo",
       "flow_metrics": "M?tricas del flujo",
@@ -1379,9 +1432,18 @@
       "save_changes": "Guardar cambios"
     },
     "simulation": {
-      "title": "Informe estrat?gico",
+      "title": "Informe estrategico",
       "optimization": "Optimizaci?n",
       "live": "En vivo",
+      "estimated": "Estimacion",
+      "assumptions_title": "Supuestos del calculo",
+      "assumptions_description": "Estos resultados se proyectan a partir de los volúmenes, tasas y costos configurados en este flujo.",
+      "cost_assumption_cpc": "CPC {{cpc}} • costo estimado {{cost}}",
+      "cost_assumption_budget": "presupuesto fijo {{budget}}",
+      "cost_assumption_none": "Costo de campaña no informado",
+      "not_available": "N/D",
+      "no_cost_label": "Sin costo informado:",
+      "no_cost_text": "agrega un CPC o presupuesto para calcular el ROI.",
       "net_profit": "Ganancia neta prevista",
       "global_performance": "Rendimiento global",
       "total_revenue": "Ingresos totales",
@@ -1390,6 +1452,27 @@
       "cost_per_lead": "Costo / lead",
       "traffic_distribution": "Distribuci?n de tr?fico",
       "no_data": "Sin datos",
+      "invalid_flow": "Flujo invalido: corrige las conexiones antes de confiar en los resultados.",
+      "edge": {
+        "events": {
+          "transition": "Transicion",
+          "checkout_started": "Checkout iniciado",
+          "purchase_approved": "Compra aprobada",
+          "offer_viewed": "Oferta mostrada",
+          "offer_accepted": "Oferta aceptada",
+          "offer_fulfilled": "Oferta completada",
+          "offer_declined": "Oferta rechazada",
+          "downsell_accepted": "Downsell aceptado"
+        },
+        "bases": {
+          "source_volume": "volumen de etapa",
+          "buyers": "compradores",
+          "eligible_buyers": "compradores elegibles"
+        },
+        "base_volume": "Base",
+        "fixed_volume": "Volumen fijo",
+        "percentage": "Porcentaje"
+      },
       "insights": "Insights estrat?gicos",
       "warning_label": "Atenci?n:",
       "warning_text": "ROI por debajo del 100%. Optimiza el CPC o aumenta el ticket promedio.",
@@ -1400,6 +1483,7 @@
     },
     "dashboard": {
       "badge": "Flow Builder",
+      "back_to_dashboard": "Volver al Dashboard",
       "title_prefix": "Meus",
       "title_highlight": "Embudos",
       "subtitle": "Gerencie tus projetos e automações vituis com tecnologia de ponta.",
@@ -1432,6 +1516,10 @@
     },
     "editor": {
       "auto_save": "Auto-Save",
+      "loading": "Cargando flujo...",
+      "load_error_title": "No se pudo cargar este flujo",
+      "load_error_description": "Vuelve a la lista de proyectos e intenta abrir el flujo nuevamente.",
+      "back_to_projects": "Volver a mis embudos",
       "save_project": "Guardar projeto",
       "funnel_name": "Nombre do funil",
       "name_placeholder": "Ex: Lançamento semente",
@@ -1440,6 +1528,14 @@
     "confirmation": {
       "cancel": "Cancelar",
       "confirm": "Confirmar"
+    },
+    "new_project": {
+      "title": "¿Comenzar una nueva construcción?",
+      "message": "El canvas actual se limpiará. ¿Quieres guardar el proyecto antes de comenzar una nueva construcción?",
+      "save_and_start": "Guardar y limpiar",
+      "discard_and_start": "Descartar y limpiar",
+      "started": "Canvas limpio. Ya puedes comenzar una nueva construcción.",
+      "error": "No fue posible limpiar el canvas."
     },
     "templates": {
       "low-ticket": {

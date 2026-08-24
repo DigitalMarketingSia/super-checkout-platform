@@ -45,7 +45,19 @@ const DEFAULT_STATE: FunnelState = {
   viewport: { x: 0, y: 0, zoom: 0.7 },
 };
 
-export const loadFunnel = async (id?: string): Promise<{ state: FunnelState, name: string }> => {
+const EMPTY_STATE: FunnelState = {
+  nodes: [],
+  edges: [],
+  viewport: { x: 0, y: 0, zoom: 0.7 },
+};
+
+export interface LoadFunnelResult {
+  state: FunnelState;
+  name: string;
+  error?: boolean;
+}
+
+export const loadFunnel = async (id?: string): Promise<LoadFunnelResult> => {
   if (!id) return { state: DEFAULT_STATE, name: 'Meu Projeto' };
 
   try {
@@ -57,18 +69,33 @@ export const loadFunnel = async (id?: string): Promise<{ state: FunnelState, nam
 
     if (error) throw error;
 
-    if (data?.state?.nodes && data?.state?.nodes.length > 0) {
-      return { state: data.state as FunnelState, name: data.name };
+    const savedState = data?.state as Partial<FunnelState> | null | undefined;
+    if (savedState && Array.isArray(savedState.nodes) && Array.isArray(savedState.edges)) {
+      return {
+        state: {
+          nodes: savedState.nodes,
+          edges: savedState.edges,
+          viewport: savedState.viewport || EMPTY_STATE.viewport,
+        } as FunnelState,
+        name: data.name || 'Meu Projeto',
+      };
     }
+
+    throw new Error('O funil salvo não possui um estado válido.');
   } catch (error) {
     console.error('Error parsing saved funnel:', error);
     toast.error('Erro ao carregar o funil salvo.');
   }
   
-  return { state: DEFAULT_STATE, name: 'Meu Projeto' };
+  return { state: EMPTY_STATE, name: 'Meu Projeto', error: true };
 };
 
-export const saveFunnel = async (id: string, state: FunnelState, name?: string, showToast: boolean = false) => {
+export const saveFunnel = async (
+  id: string,
+  state: FunnelState,
+  name?: string,
+  showToast: boolean = false,
+): Promise<boolean> => {
   try {
     const updateData: any = { state, updated_at: new Date().toISOString() };
     if (name) updateData.name = name;
@@ -83,10 +110,12 @@ export const saveFunnel = async (id: string, state: FunnelState, name?: string, 
     if (showToast) {
       toast.success('Projeto salvo com sucesso!');
     }
+    return true;
   } catch (error) {
     console.error('Erro ao salvar:', error);
     if (showToast) {
       toast.error('Erro ao salvar o projeto.');
     }
+    return false;
   }
 };

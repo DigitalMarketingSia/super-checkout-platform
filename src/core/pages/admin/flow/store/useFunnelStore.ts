@@ -9,7 +9,19 @@ import {
   type Connection,
   type Viewport,
 } from '@xyflow/react';
-import { type FunnelNode, type FunnelEdge, type FunnelState, type NodeStatus } from '../types';
+import {
+  inferFlowRole,
+  inferFunnelNodeProfile,
+  getFunnelProfileDefinition,
+  isRemainingOutcome,
+  type FunnelEdgeEvent,
+  type FunnelNode,
+  type FunnelEdge,
+  type FunnelState,
+  type NodeStatus,
+} from '../types';
+import { calculateFunnelProjection, inferEdgeEvent } from '../lib/projectionEngine';
+import { migrateLegacyFunnelState } from '../lib/legacyMigration';
 
 interface FunnelStore {
   nodes: FunnelNode[];
@@ -45,6 +57,7 @@ interface FunnelStore {
   onConnect: OnConnect;
   
   addNode: (node: FunnelNode) => void;
+  duplicateNode: (nodeId: string) => void;
   updateNodeData: (nodeId: string, data: Partial<any>) => void;
   deleteNode: (nodeId: string) => void;
   deleteEdge: (edgeId: string) => void;
@@ -59,6 +72,41 @@ interface FunnelStore {
 }
 
 const MAX_HISTORY = 50;
+
+/**
+ * Finds the primary-purchase node that makes an offer eligible. This is used
+ * when the user draws a connection to an Order Bump or Upsell, so the edge is
+ * born with the correct base instead of using checkout visitors by accident.
+ */
+const findEligibleBuyerNodeId = (nodes: FunnelNode[], edges: FunnelEdge[], sourceId: string) => {
+  const nodeById = new Map(nodes.map((node) => [node.id, node]));
+  const visited = new Set<string>();
+  const queue = [sourceId];
+
+  while (queue.length > 0) {
+    const currentId = queue.shift();
+    if (!currentId || visited.has(currentId)) continue;
+    visited.add(currentId);
+
+    const currentNode = nodeById.get(currentId);
+    if (currentNode && inferFlowRole(currentNode.data) === 'purchase') return currentId;
+
+    // A bump may be drawn directly from checkout. Prefer the main purchase
+    // connected to that checkout as its calculation base.
+    const directPurchase = edges.find((edge) => {
+      if (edge.source !== currentId) return false;
+      const target = nodeById.get(edge.target);
+      return target && inferFlowRole(target.data) === 'purchase';
+    });
+    if (directPurchase) return directPurchase.target;
+
+    edges
+      .filter((edge) => edge.target === currentId)
+      .forEach((edge) => queue.push(edge.source));
+  }
+
+  return undefined;
+};
 
 export const useFunnelStore = create<FunnelStore>((set, get) => {
   const saveToHistory = () => {
@@ -138,10 +186,56 @@ export const useFunnelStore = create<FunnelStore>((set, get) => {
     },
 
     onConnect: (connection: Connection) => {
+      const sourceNode = get().nodes.find((node) => node.id === connection.source);
+      const targetNode = get().nodes.find((node) => node.id === connection.target);
+      const outcomeFromHandle = connection.sourceHandle?.startsWith('outcome:')
+        ? connection.sourceHandle.slice('outcome:'.length) as FunnelEdgeEvent
+        : undefined;
+      const isSupportedSourceOutcome = Boolean(
+        sourceNode
+        && outcomeFromHandle
+        && getFunnelProfileDefinition(sourceNode.data).outcomes.some((outcome) => outcome.event === outcomeFromHandle),
+      );
+      const isPrimaryCheckoutConnection = connection.sourceHandle === 'checkout:primary'
+        || connection.targetHandle === 'checkout:primary';
+      const isOrderBumpCheckoutConnection = connection.sourceHandle === 'checkout:order_bump'
+        || connection.targetHandle === 'checkout:order_bump';
+      const isOfferToThankYou = Boolean(
+        sourceNode
+        && targetNode
+        && inferFlowRole(sourceNode.data) === 'offer'
+        && inferFlowRole(targetNode.data) === 'thank_you'
+        && (outcomeFromHandle === 'offer_accepted' || !connection.sourceHandle),
+      );
+      const event = isPrimaryCheckoutConnection
+        ? 'purchase_approved'
+        : isOrderBumpCheckoutConnection
+          ? 'offer_accepted'
+          : isSupportedSourceOutcome && outcomeFromHandle
+        ? outcomeFromHandle
+        : sourceNode && targetNode
+        ? inferEdgeEvent(sourceNode.data, targetNode.data)
+        : 'transition';
+      const eligibleBuyerNodeId = event === 'offer_accepted' && connection.source
+        ? findEligibleBuyerNodeId(get().nodes, get().edges, connection.source)
+        : undefined;
       saveToHistory();
       set({
         edges: addEdge(
-          { ...connection, type: 'conversion', data: { conversionRate: 0 } },
+          {
+            ...connection,
+            type: 'conversion',
+            data: {
+              conversionRate: 0,
+              event,
+              rateBase: event === 'offer_accepted' ? 'eligible_buyers' : 'source_volume',
+              ...(eligibleBuyerNodeId ? { baseNodeId: eligibleBuyerNodeId } : {}),
+              branchMode: isRemainingOutcome(event) ? 'complementary' : 'sequential',
+              ...(isPrimaryCheckoutConnection ? { commercialConnection: 'checkout_primary' } : {}),
+              ...(isOrderBumpCheckoutConnection ? { commercialConnection: 'checkout_order_bump' } : {}),
+              ...(isOfferToThankYou ? { audienceMerge: 'deduplicate', commercialConnection: 'post_purchase_merge' } : {}),
+            },
+          },
           get().edges
         ),
       });
@@ -151,15 +245,71 @@ export const useFunnelStore = create<FunnelStore>((set, get) => {
     addNode: (node) => {
       saveToHistory();
       set({
-        nodes: [...get().nodes, { ...node, data: { ...node.data, compactMode: get().compactMode } }],
+        nodes: [...get().nodes, {
+          ...node,
+          data: {
+            ...node.data,
+            compactMode: get().compactMode,
+            flowRole: node.data.flowRole || inferFlowRole(node.data),
+            simulationProfile: node.data.simulationProfile || inferFunnelNodeProfile(node.data),
+          },
+        }],
       });
+    },
+
+    duplicateNode: (nodeId) => {
+      const original = get().nodes.find((node) => node.id === nodeId);
+      if (!original) return;
+
+      const existingIds = new Set(get().nodes.map((node) => node.id));
+      let duplicateId = `${original.id}-copy`;
+      let copyNumber = 2;
+      while (existingIds.has(duplicateId)) {
+        duplicateId = `${original.id}-copy-${copyNumber}`;
+        copyNumber += 1;
+      }
+
+      const duplicate: FunnelNode = {
+        ...original,
+        id: duplicateId,
+        position: {
+          x: original.position.x + 90,
+          y: original.position.y + 90,
+        },
+        data: {
+          ...original.data,
+          label: `${original.data.label} (cópia)`,
+        },
+        selected: true,
+      };
+
+      saveToHistory();
+      set({
+        nodes: [
+          ...get().nodes.map((node) => ({ ...node, selected: false })),
+          duplicate,
+        ],
+        selectedNodeId: duplicateId,
+      });
+      get().calculateProjections();
     },
 
     updateNodeData: (nodeId, data) => {
       saveToHistory();
       set({
         nodes: get().nodes.map((node) =>
-          node.id === nodeId ? { ...node, data: { ...node.data, ...data } } : node
+          node.id === nodeId
+            ? {
+                ...node,
+                data: {
+                  ...node.data,
+                  ...data,
+                  ...(Object.prototype.hasOwnProperty.call(data, 'productType') && !Object.prototype.hasOwnProperty.call(data, 'flowRole')
+                    ? { flowRole: inferFlowRole({ ...node.data, ...data }) }
+                    : {}),
+                },
+              }
+            : node
         ),
       });
       get().calculateProjections();
@@ -200,9 +350,13 @@ export const useFunnelStore = create<FunnelStore>((set, get) => {
       if (!edge) return;
 
       const sourceNode = nodes.find(n => n.id === edge.source);
-      if (!sourceNode || !sourceNode.data.volume) return;
+      if (!sourceNode) return;
 
-      const newRate = (targetVolume / sourceNode.data.volume) * 100;
+      const projection = calculateFunnelProjection(nodes, edges);
+      const baseVolume = projection.edgeBaseVolumes[edgeId] || sourceNode.data.volume;
+      if (!baseVolume) return;
+
+      const newRate = (targetVolume / baseVolume) * 100;
       get().updateEdgeData(edgeId, { conversionRate: Math.round(newRate * 100) / 100 });
     },
 
@@ -214,10 +368,26 @@ export const useFunnelStore = create<FunnelStore>((set, get) => {
     },
 
     loadTemplate: (nodes, edges) => {
+      const migration = migrateLegacyFunnelState({
+        nodes,
+        edges,
+        viewport: { x: 0, y: 0, zoom: 1 },
+      });
+      if (migration.warnings.length > 0) {
+        console.warn('[Flow] Avisos de compatibilidade do template:', migration.warnings);
+      }
+
       saveToHistory();
       set({ 
-        nodes, 
-        edges, 
+        nodes: migration.state.nodes.map((node) => ({
+          ...node,
+          data: {
+            ...node.data,
+            flowRole: node.data.flowRole || inferFlowRole(node.data),
+            simulationProfile: node.data.simulationProfile || inferFunnelNodeProfile(node.data),
+          },
+        })),
+        edges: migration.state.edges,
         viewport: { x: 0, y: 0, zoom: 1 },
         selectedNodeId: null,
         contextMenu: null
@@ -260,133 +430,30 @@ export const useFunnelStore = create<FunnelStore>((set, get) => {
         const { nodes, edges } = state;
         if (nodes.length === 0) return state;
 
-        const nodeVolumes: Record<string, number> = {};
-        const nodePrices: Record<string, number> = {};
-        const nodeCosts: Record<string, number> = {};
-        
-        const isNoteNode = (node: any) => 
-          node?.data?.isNote || 
-          node?.data?.type === 'note' || 
-          node?.data?.category === 'Nota';
+        const projection = calculateFunnelProjection(nodes, edges);
+        if (!projection.valid) return state;
 
-        // 1. Identify "Real" edges (not involving notes)
-        const realEdges = edges.filter(e => {
-          const source = nodes.find(n => n.id === e.source);
-          const target = nodes.find(n => n.id === e.target);
-          return source && target && !isNoteNode(source) && !isNoteNode(target);
-        });
+        return {
+          nodes: nodes.map((node) => {
+            const metrics = projection.nodeMetrics[node.id];
+            if (!metrics || metrics.role === 'note') return node;
 
-        // 2. Identify nodes that have incoming "real" traffic
-        const hasIncomingTraffic = new Set(realEdges.map(e => e.target));
-
-        // 3. Initialize volumes, prices and costs
-        nodes.forEach(node => {
-          if (isNoteNode(node)) return;
-
-          // If it's a source node (no incoming traffic), use its current volume
-          if (!hasIncomingTraffic.has(node.id)) {
-            nodeVolumes[node.id] = node.data.volume || 0;
-            nodeCosts[node.id] = (node.data.volume || 0) * (node.data.cpc || 0);
-          } else {
-            // Target nodes start at 0 and accumulate from parents
-            nodeVolumes[node.id] = 0;
-            nodeCosts[node.id] = 0;
-          }
-          
-          // Products always have their own price
-          if (node.data.category === 'Produto' || node.data.type === 'product') {
-            nodePrices[node.id] = node.data.price || 0;
-          } else {
-            nodePrices[node.id] = 0;
-          }
-        });
-
-        // 4. Propagate Prices and Traffic iteratively
-        let changed = true;
-        let iterations = 0;
-        const maxIterations = nodes.length * 2;
-
-        while (changed && iterations < maxIterations) {
-          changed = false;
-          iterations++;
-
-          nodes.forEach(node => {
-            if (isNoteNode(node)) return;
-
-            // Price Propagation (Forward)
-            // If any parent has a price, it can flow to this node
-            const incomingForPrice = edges.filter(e => e.target === node.id);
-            let maxParentPrice = nodePrices[node.id] || 0;
-            incomingForPrice.forEach(edge => {
-              const sourceNode = nodes.find(n => n.id === edge.source);
-              if (sourceNode && nodePrices[sourceNode.id] > maxParentPrice) {
-                maxParentPrice = nodePrices[sourceNode.id];
-              }
-            });
-            if (maxParentPrice > (nodePrices[node.id] || 0)) {
-              nodePrices[node.id] = maxParentPrice;
-              changed = true;
-            }
-
-            // Traffic Propagation
-            if (hasIncomingTraffic.has(node.id)) {
-              const incomingEdges = realEdges.filter(e => e.target === node.id);
-              let newVolume = 0;
-              let newCost = 0;
-
-              incomingEdges.forEach(edge => {
-                const sourceVolume = nodeVolumes[edge.source] || 0;
-                const sourceCost = nodeCosts[edge.source] || 0;
-                const rate = edge.data?.conversionRate || 0;
-                
-                const volumeToThisNode = (sourceVolume * rate) / 100;
-                newVolume += volumeToThisNode;
-                
-                if (sourceVolume > 0) {
-                  newCost += (sourceCost * (volumeToThisNode / sourceVolume));
-                }
-              });
-
-              if (Math.abs((nodeVolumes[node.id] || 0) - newVolume) > 0.001) {
-                nodeVolumes[node.id] = newVolume;
-                nodeCosts[node.id] = newCost;
-                changed = true;
-              }
-            }
-          });
-        }
-
-        // 5. Update nodes with final calculated values
-        const updatedNodes = nodes.map(node => {
-          if (isNoteNode(node)) return node;
-
-          const volume = Math.round((nodeVolumes[node.id] || 0) * 100) / 100;
-          const price = (node.data.category === 'Produto' || node.data.type === 'product') 
-            ? (node.data.price || 0) 
-            : (nodePrices[node.id] || 0);
-          
-          const cost = nodeCosts[node.id] || 0;
-          const revenue = volume * price * (1 + (node.data.recompra || 0) / 100);
-          
-          let roi = 0;
-          if (cost > 0) {
-            roi = ((revenue - cost) / cost) * 100;
-          }
-
-          return {
-            ...node,
-            data: {
-              ...node.data,
-              volume,
-              price,
-              revenue,
-              cost,
-              roi
-            }
-          };
-        });
-
-        return { nodes: updatedNodes };
+            return {
+              ...node,
+              data: {
+                ...node.data,
+                flowRole: node.data.flowRole || metrics.role,
+                volume: metrics.volume,
+                eligibleVolume: metrics.eligibleVolume,
+                monetizedVolume: metrics.monetizedVolume,
+                price: metrics.price,
+                revenue: metrics.revenue,
+                cost: metrics.cost,
+                roi: metrics.roi,
+              },
+            };
+          }),
+        };
       });
     },
 };

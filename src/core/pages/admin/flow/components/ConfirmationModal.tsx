@@ -9,9 +9,22 @@ interface ConfirmationModalProps {
   onConfirm: () => void;
   title: string;
   message: string;
+  confirmLabel?: string;
+  secondaryAction?: {
+    label: string;
+    onClick: () => void;
+  };
 }
 
-export const ConfirmationModal = ({ isOpen, onClose, onConfirm, title, message }: ConfirmationModalProps) => {
+export const ConfirmationModal = ({
+  isOpen,
+  onClose,
+  onConfirm,
+  title,
+  message,
+  confirmLabel,
+  secondaryAction,
+}: ConfirmationModalProps) => {
   const { t } = useTranslation('admin');
   return (
     <AnimatePresence>
@@ -54,21 +67,32 @@ export const ConfirmationModal = ({ isOpen, onClose, onConfirm, title, message }
                 {message}
               </p>
 
-              <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-center justify-end gap-3">
                 <button
                   onClick={onClose}
-                  className="flex-1 px-6 py-3 rounded-2xl bg-white/5 border border-white/10 text-white text-xs font-black uppercase tracking-widest hover:bg-white/10 transition-all"
+                  className="min-w-[105px] flex-1 px-4 py-3 rounded-2xl bg-white/5 border border-white/10 text-white text-xs font-black uppercase tracking-widest hover:bg-white/10 transition-all"
                 >
                   {t('flow.confirmation.cancel')}
                 </button>
+                {secondaryAction && (
+                  <button
+                    onClick={() => {
+                      secondaryAction.onClick();
+                      onClose();
+                    }}
+                    className="min-w-[105px] flex-1 px-4 py-3 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-black uppercase tracking-widest hover:bg-rose-500/20 transition-all"
+                  >
+                    {secondaryAction.label}
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     onConfirm();
                     onClose();
                   }}
-                  className="flex-1 px-6 py-3 rounded-2xl bg-[#27CBEF] text-black text-xs font-black uppercase tracking-widest hover:bg-[#27CBEF]/80 transition-all shadow-lg shadow-[#27CBEF]/20"
+                  className="min-w-[105px] flex-1 px-4 py-3 rounded-2xl bg-[#27CBEF] text-black text-xs font-black uppercase tracking-widest hover:bg-[#27CBEF]/80 transition-all shadow-lg shadow-[#27CBEF]/20"
                 >
-                  {t('flow.confirmation.confirm')}
+                  {confirmLabel || t('flow.confirmation.confirm')}
                 </button>
               </div>
             </div>

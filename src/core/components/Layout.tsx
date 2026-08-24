@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import {
   LayoutDashboard,
   ShoppingBag,
@@ -77,6 +77,7 @@ const isControlPlaneHost = () => {
 
 export const Layout: React.FC<{ children: React.ReactNode; maxWidth?: string }> = ({ children, maxWidth = 'max-w-[1600px]' }) => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
   const { user, session, signOut, compliance, isWhiteLabel, profile } = useAuth(); // Destructure compliance, isWhiteLabel, and profile
   const { isOwner } = useFeatures(); // replaces useEntitlements and useFeatureFlags
@@ -131,11 +132,18 @@ export const Layout: React.FC<{ children: React.ReactNode; maxWidth?: string }> 
     || (location.pathname === '/admin/flow' ? t('coverage.layout.flow_builder') : t('coverage.layout.system'));
 
   const handleFlowCtaClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!isDemoMode) return;
-
-    event.preventDefault();
     setMobileMenuOpen(false);
-    setIsFlowBetaModalOpen(true);
+
+    if (isDemoMode) {
+      event.preventDefault();
+      setIsFlowBetaModalOpen(true);
+      return;
+    }
+
+    // Keep the Flow CTA inside the SPA. Relying on the anchor's default
+    // navigation can update the address bar before the route tree rerenders.
+    event.preventDefault();
+    navigate('/admin/flow');
   };
 
   return (

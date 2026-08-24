@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Trash2, Settings, X, ExternalLink, Link as LinkIcon } from 'lucide-react';
+import { Copy, Trash2, Settings, X, ExternalLink, Link as LinkIcon } from 'lucide-react';
 import { useFunnelStore } from '../store/useFunnelStore';
 import { useTranslation } from 'react-i18next';
 
@@ -12,6 +12,7 @@ export const ContextMenu: React.FC = () => {
     contextMenu, 
     setContextMenu, 
     deleteNode, 
+    duplicateNode,
     setSelectedNodeId, 
     setIsConfigModalOpen,
     unlinkNote
@@ -48,6 +49,11 @@ export const ContextMenu: React.FC = () => {
   const handleSettings = () => {
     setSelectedNodeId(contextMenu.nodeId);
     setIsConfigModalOpen(true);
+    setContextMenu(null);
+  };
+
+  const handleDuplicate = () => {
+    duplicateNode(contextMenu.nodeId);
     setContextMenu(null);
   };
 
@@ -99,6 +105,16 @@ export const ContextMenu: React.FC = () => {
               <Settings size={16} />
             </div>
             <span className="text-xs font-black uppercase tracking-widest">{t('flow.context_menu.settings')}</span>
+          </button>
+
+          <button
+            onClick={handleDuplicate}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-white/10 text-slate-300 hover:text-white transition-all group"
+          >
+            <div className="w-8 h-8 rounded-lg bg-violet-500/10 flex items-center justify-center text-violet-400 group-hover:bg-violet-500 group-hover:text-white transition-all">
+              <Copy size={16} />
+            </div>
+            <span className="text-xs font-black uppercase tracking-widest">{t('flow.context_menu.duplicate')}</span>
           </button>
 
           {isNote && isLinked && (

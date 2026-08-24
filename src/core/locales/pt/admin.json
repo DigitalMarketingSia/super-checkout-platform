@@ -2156,6 +2156,7 @@
   "flow": {
     "dashboard": {
       "badge": "Flow Builder",
+      "back_to_dashboard": "Voltar ao Dashboard",
       "title_prefix": "Meus",
       "title_highlight": "Funis",
       "subtitle": "Gerencie seus projetos e automações visuais com tecnologia de ponta.",
@@ -2188,6 +2189,10 @@
     },
     "editor": {
       "auto_save": "Auto-Save",
+      "loading": "Carregando fluxo...",
+      "load_error_title": "Não foi possível carregar este fluxo",
+      "load_error_description": "Volte para a lista de projetos e tente abrir o fluxo novamente.",
+      "back_to_projects": "Voltar para meus funis",
       "save_project": "Salvar projeto",
       "funnel_name": "Nome do funil",
       "name_placeholder": "Ex: Lançamento semente",
@@ -2199,32 +2204,44 @@
       "pausado": "Pausado"
     },
     "toolbar": {
-      "quick_add": "Adicionar r?pido",
+      "quick_add": "Adicionar rápido",
       "auto_layout": "Auto-organizar",
       "my_funnels": "Meus funis",
+      "new_project": "Novo projeto",
       "save": "Salvar",
       "export_png": "Exportar PNG",
       "export_json": "Exportar JSON",
       "categories": {
         "social": "Rede social",
-        "page": "P?gina",
+        "page": "Página",
         "channel": "Canal",
-        "conversion": "Convers?o",
+        "conversion": "Conversão",
+        "acquisition": "Aquisição",
+        "deliverables": "Entregáveis",
         "product": "Produto",
         "note": "Nota"
       },
       "items": {
-        "vsl_page": "P?gina VSL",
+    "vsl_page": "Página VSL",
+    "website": "Site",
+    "blog": "Blog",
         "discount": "Desconto",
-        "recovery": "Recupera??o",
+        "recovery": "Recuperação",
+        "cart_recovery": "Recuperação de carrinho",
+        "referral": "Indicação / afiliado",
+        "owned_audience": "Base própria",
+        "community": "Comunidade",
         "subscription": "Assinatura",
-        "members": "Membros",
-        "free_trial": "Teste gr?tis",
+    "members": "Membros",
+    "member_area": "Área de membros",
+        "free_trial": "Teste grátis",
         "sales_call": "Call de vendas",
         "thank_you": "Obrigado",
         "product": "Produto",
         "note": "Nota",
-        "group": "Grupo"
+    "group": "Grupo",
+    "direct_link": "Link direto",
+    "pdf": "PDF"
       }
     },
     "sidebar": {
@@ -2237,55 +2254,91 @@
       "back_admin": "Voltar para o painel",
       "my_projects": "Meus projetos",
       "menu": "Menu",
-      "ready_strategies": "Estrat?gias prontas",
+      "ready_strategies": "Estratégias prontas",
       "items_count": "{{count}} itens",
-      "template_stats": "{{blocks}} blocos ? {{connections}} conex?es",
+      "template_stats": "{{blocks}} blocos • {{connections}} conexões",
       "premium_feature": "Recurso premium",
-      "coming_soon_desc": "Estamos preparando ferramentas avan?adas de {{area}} para sua conta.",
+      "coming_soon_desc": "Estamos preparando ferramentas avançadas de {{area}} para sua conta.",
       "areas": {
         "visual_elements": "elementos visuais",
-        "layer_management": "gest?o de camadas",
-        "global_settings": "configura??es globais"
+        "layer_management": "gestão de camadas",
+        "global_settings": "configurações globais"
       },
       "in_development": "Em desenvolvimento",
       "replace_title": "Substituir funil?",
-      "replace_message": "Voc? est? prestes a carregar o template \"{{name}}\". Isso remover? todos os elementos atuais do seu canvas. Deseja continuar?"
+      "replace_message": "Você está prestes a carregar o template \"{{name}}\". Isso removerá todos os elementos atuais do seu canvas. Deseja continuar?"
     },
     "side_panel": {
-      "title": "Configura??es",
+      "title": "Configurações",
       "step_name": "Nome da etapa",
       "current_status": "Status atual",
-      "strategic_notes": "Anota??es estrat?gicas",
+      "strategic_notes": "Anotações estratégicas",
       "notes_placeholder": "Descreva o objetivo desta etapa...",
-      "advanced_config": "Configura??o avan?ada",
-      "delete_confirm": "Excluir este n? do funil?",
-      "remove_node": "Remover n?"
+      "advanced_config": "Configuração avançada",
+      "delete_confirm": "Excluir este nó do funil?",
+      "remove_node": "Remover nó",
+      "close": "Fechar",
+      "quick_title": "Edição rápida",
+      "quick_description": "Ajuste os números que realmente mudam o resultado deste nó.",
+      "quick_result": "Resultado",
+      "quick_value": "Valor",
+      "quick_unit_value": "por unidade",
+      "quick_profile": "Função",
+      "quick_contextual": "configuração contextual",
+      "quick_primary_purchase": "Compra do produto principal",
+      "quick_order_bump": "Aceite do order bump",
+      "quick_next_step": "próxima etapa",
+      "quick_remaining": "restante",
+      "quick_auto_remainder": "Calculado automaticamente",
+      "quick_conversions": "Conversões principais",
+      "quick_conversion_help": "Defina a taxa para a próxima etapa. Saídas negativas usam o restante automaticamente.",
+      "advanced_hint": "mais opções",
+      "source_type": "Tipo de origem",
+      "source_not_defined": "Não definido",
+      "audience_strategy": "Estratégia de audiência",
+    "strategy_not_defined": "Não definida"
+    ,"destination_url": "Link de destino"
+    ,"member_area_platform": "Plataforma da área de membros"
+    ,"group_platform": "Plataforma do grupo"
+    ,"platform_not_defined": "Não definida"
+    ,"platform_other": "Outra"
+    },
+    "acquisition_types": {
+      "paid": "Pago",
+      "organic": "Orgânico",
+      "owned": "Base própria",
+      "referral": "Indicação",
+      "affiliate": "Afiliado"
+    },
+    "audience_strategies": {
+      "remarketing": "Remarketing"
     },
     "context_menu": {
       "open_link": "Ver link",
-      "settings": "Configura??es",
+      "settings": "Configurações",
+      "duplicate": "Duplicar nó",
       "unlink": "Desvincular",
       "delete": "Excluir"
     },
     "node": {
       "visits": "Visitas",
-      "strategic_note": "Nota estrat?gica",
-      "no_description": "Sem descri??o..."
+      "strategic_note": "Nota estratégica",
+      "no_description": "Sem descrição..."
     },
     "product_types": {
       "main": "Principal",
-      "free": "Gr?tis"
+      "free": "Grátis"
     },
     "config": {
       "tabs": {
         "general": "Geral",
         "planning": "Planejamento",
-        "strategy": "Estrat?gia"
+        "strategy": "Estratégia"
       },
       "element_name": "Nome do elemento",
-      "node_name_placeholder": "Nome do n?...",
-      "note_content": "Conte?do da nota",
-      "note_placeholder": "Escreva sua estrat?gia aqui...",
+      "node_name_placeholder": "Nome do nó...",
+      "note_content": "Conteúdo da nota",
+      "note_placeholder": "Escreva sua estratégia aqui...",
       "unlink_note": "Desvincular nota do fluxo",
       "product_type": "Tipo de produto",
       "product_value": "Valor do produto (R$)",
@@ -2293,60 +2346,103 @@
       "initial_visits": "Volume inicial de visitas",
       "initial_visits_placeholder": "Ex: 1000",
       "cpc": "CPC (custo por clique)",
+      "campaign_cost_mode": "Como calcular o custo",
+      "cost_mode_cpc": "CPC x visitas",
+      "cost_mode_budget": "Orçamento fixo",
+      "cost_mode_none": "Sem custo de campanha",
+      "campaign_budget": "Orçamento da campanha",
       "destination_url": "URL de destino",
       "operational_status": "Status operacional",
-      "flow_metrics": "M?tricas de fluxo",
+      "flow_metrics": "Métricas de fluxo",
       "estimated_volume": "Volume estimado",
-      "unit_value": "Valor unit?rio",
+      "unit_value": "Valor unitário",
       "investment_cost": "Investimento (custo)",
-      "break_even": "Ponto de equil?brio",
+      "break_even": "Ponto de equilíbrio",
       "break_even_prefix": "Para cobrir o custo de",
-      "break_even_middle": "nesta etapa, voc? precisa de pelo menos",
+      "break_even_middle": "nesta etapa, você precisa de pelo menos",
       "break_even_suffix": "vendas.",
       "total_estimated_revenue": "Receita estimada (total)",
-      "including_repurchase": "Incluindo proje??o de recompra de {{percent}}%",
-      "strategy_placeholder": "Digite aqui sua estrat?gia detalhada...",
+      "including_repurchase": "Incluindo projeção de recompra de {{percent}}%",
+      "strategy_placeholder": "Digite aqui sua estratégia detalhada...",
       "delete_element": "Excluir elemento",
       "cancel": "Cancelar",
-      "save_changes": "Salvar altera??es"
+      "save_changes": "Salvar alterações"
     },
     "simulation": {
-      "title": "Relat?rio estrat?gico",
-      "optimization": "Otimiza??o",
+      "title": "Relatório estratégico",
+      "optimization": "Otimização",
       "live": "Ao vivo",
-      "net_profit": "Lucro l?quido previsto",
+      "estimated": "Estimativa",
+      "assumptions_title": "Premissas do cálculo",
+      "assumptions_description": "Os resultados abaixo são projetados a partir dos volumes, taxas e custos configurados neste fluxo.",
+      "cost_assumption_cpc": "CPC R$ {{cpc}} • custo estimado R$ {{cost}}",
+      "cost_assumption_budget": "orçamento fixo R$ {{budget}}",
+      "cost_assumption_none": "Custo de campanha não informado",
+      "not_available": "N/D",
+      "no_cost_label": "Sem custo informado:",
+      "no_cost_text": "adicione um CPC ou orçamento para calcular o ROI.",
+      "net_profit": "Lucro líquido previsto",
       "global_performance": "Performance global",
       "total_revenue": "Receita total",
       "total_cost": "Custo total",
-      "estimated_audience": "Audi?ncia estimada",
+      "estimated_audience": "Audiência estimada",
       "cost_per_lead": "Custo p/ lead",
-      "traffic_distribution": "Distribui??o de tr?fego",
+      "traffic_distribution": "Distribuição de tráfego",
       "no_data": "Sem dados",
-      "insights": "Insights estrat?gicos",
-      "warning_label": "Aten??o:",
-      "warning_text": "ROI abaixo de 100%. Otimize o CPC ou aumente o ticket m?dio.",
+      "invalid_flow": "Fluxo inválido: corrija as conexões antes de confiar nos resultados.",
+      "edge": {
+        "events": {
+          "transition": "Transição",
+          "checkout_started": "Checkout iniciado",
+          "purchase_approved": "Compra aprovada",
+          "offer_viewed": "Oferta exibida",
+          "offer_accepted": "Oferta aceita",
+          "offer_fulfilled": "Oferta concluída",
+          "offer_declined": "Oferta recusada",
+          "downsell_accepted": "Downsell aceito"
+        },
+        "bases": {
+          "source_volume": "volume da etapa",
+          "buyers": "compradores",
+          "eligible_buyers": "compradores elegíveis"
+        },
+        "base_volume": "Base",
+        "fixed_volume": "Volume fixo",
+        "percentage": "Porcentagem"
+      },
+      "insights": "Insights estratégicos",
+      "warning_label": "Atenção:",
+      "warning_text": "ROI abaixo de 100%. Otimize o CPC ou aumente o ticket médio.",
       "excellent_label": "Excelente:",
       "excellent_text": "ROI positivo. Momento ideal para escalar investimento.",
-      "optimization_label": "Otimiza??o:",
-      "optimization_text": "Use Order Bumps no checkout para elevar ROI em at? 20%."
+      "optimization_label": "Otimização:",
+      "optimization_text": "Use Order Bumps no checkout para elevar ROI em até 20%."
     },
     "confirmation": {
       "cancel": "Cancelar",
       "confirm": "Confirmar"
     },
+    "new_project": {
+      "title": "Começar nova construção?",
+      "message": "A tela atual será limpa. Deseja salvar o projeto antes de começar uma nova construção?",
+      "save_and_start": "Salvar e limpar",
+      "discard_and_start": "Descartar e limpar",
+      "started": "Canvas limpo. Você já pode iniciar uma nova construção.",
+      "error": "Não foi possível limpar o canvas."
+    },
     "templates": {
       "low-ticket": {
         "name": "Infoproduto Low Ticket",
-        "description": "Funil cl?ssico para produtos de baixo ticket com foco em volume.",
+          "description": "Funil clássico para produtos de baixo ticket com foco em volume.",
         "nodes": {
-          "2": "P?gina de vendas",
-          "4": "P?gina de obrigado",
+          "2": "Página de vendas",
+          "4": "Página de obrigado",
           "5": "Ebook Low Ticket"
         }
       },
       "high-ticket": {
         "name": "Funil High Ticket",
-        "description": "Focado em qualifica??o e fechamento via chamada de vendas.",
+          "description": "Focado em qualificação e fechamento via chamada de vendas.",
         "nodes": {
           "2": "Landing Page VSL",
           "3": "Agendamento",
@@ -2355,46 +2451,46 @@
       },
       "saas": {
         "name": "Funil SaaS",
-        "description": "Modelo de trial gratuito para convers?o em assinatura.",
+          "description": "Modelo de trial gratuito para conversão em assinatura.",
         "nodes": {
           "2": "Home Page",
-          "3": "Trial gr?tis",
+          "3": "Trial grátis",
           "4": "Assinatura mensal"
         }
       },
       "lancamento": {
-        "name": "Lan?amento",
-        "description": "Estrutura completa de lan?amento com CPLs e antecipa??o.",
+          "name": "Lançamento",
+          "description": "Estrutura completa de lançamento com CPLs e antecipação.",
         "nodes": {
-          "1": "Tr?fego pago",
+          "1": "Tráfego pago",
           "2": "Captura (Opt-in)",
-          "6": "P?gina de vendas",
+          "6": "Página de vendas",
           "8": "Curso completo"
         }
       },
       "perpetuo": {
-        "name": "Funil perp?tuo",
-        "description": "Vendas autom?ticas rodando 24/7 com VSL direto.",
+          "name": "Funil perpétuo",
+          "description": "Vendas automáticas rodando 24/7 com VSL direto.",
         "nodes": {
-          "2": "P?gina VSL",
+          "2": "Página VSL",
           "4": "Obrigado",
-          "5": "Produto perp?tuo"
+          "5": "Produto perpétuo"
         }
       },
       "afiliados": {
         "name": "Estrutura para afiliados",
-        "description": "Pre-sell para aquecimento antes da p?gina do produtor.",
+          "description": "Pre-sell para aquecimento antes da página do produtor.",
         "nodes": {
-          "1": "Tr?fego afiliado",
-          "3": "P?gina do produtor"
+          "1": "Tráfego afiliado",
+          "3": "Página do produtor"
         }
       },
       "bump-upsell": {
         "name": "Order Bump + Upsell",
         "description": "Maximizar o LTV com ofertas complementares no fluxo.",
         "nodes": {
-          "1": "An?ncios",
-          "2": "P?gina de vendas",
+          "1": "Anúncios",
+          "2": "Página de vendas",
           "5": "Obrigado",
           "6": "Produto principal",
           "7": "Oferta de upsell"

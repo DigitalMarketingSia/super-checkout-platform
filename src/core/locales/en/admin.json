@@ -2133,6 +2133,7 @@
   "flow": {
     "dashboard": {
       "badge": "Flow Builder",
+      "back_to_dashboard": "Back to Dashboard",
       "title_prefix": "My",
       "title_highlight": "Funnels",
       "subtitle": "Manage your projects and visual automations with advanced technology.",
@@ -2165,6 +2166,10 @@
     },
     "editor": {
       "auto_save": "Auto-Save",
+      "loading": "Loading flow...",
+      "load_error_title": "This flow could not be loaded",
+      "load_error_description": "Return to your project list and try opening the flow again.",
+      "back_to_projects": "Back to my funnels",
       "save_project": "Save project",
       "funnel_name": "Funnel name",
       "name_placeholder": "Ex: Seed launch",
@@ -2179,6 +2184,7 @@
       "quick_add": "Quick add",
       "auto_layout": "Auto-layout",
       "my_funnels": "My funnels",
+      "new_project": "New project",
       "save": "Save",
       "export_png": "Export PNG",
       "export_json": "Export JSON",
@@ -2187,21 +2193,32 @@
         "page": "Page",
         "channel": "Channel",
         "conversion": "Conversion",
+        "acquisition": "Acquisition",
+        "deliverables": "Deliverables",
         "product": "Product",
         "note": "Note"
       },
       "items": {
-        "vsl_page": "VSL page",
+    "vsl_page": "VSL page",
+    "website": "Website",
+    "blog": "Blog",
         "discount": "Discount",
         "recovery": "Recovery",
+        "cart_recovery": "Cart recovery",
+        "referral": "Referral / affiliate",
+        "owned_audience": "Owned audience",
+        "community": "Community",
         "subscription": "Subscription",
-        "members": "Members",
+    "members": "Members",
+    "member_area": "Members area",
         "free_trial": "Free trial",
         "sales_call": "Sales call",
         "thank_you": "Thank you",
         "product": "Product",
         "note": "Note",
-        "group": "Group"
+    "group": "Group",
+    "direct_link": "Direct link",
+    "pdf": "PDF"
       }
     },
     "sidebar": {
@@ -2236,11 +2253,47 @@
       "notes_placeholder": "Describe the goal of this step...",
       "advanced_config": "Advanced configuration",
       "delete_confirm": "Delete this funnel node?",
-      "remove_node": "Remove node"
+      "remove_node": "Remove node",
+      "close": "Close",
+      "quick_title": "Quick edit",
+      "quick_description": "Adjust the numbers that actually change this node's result.",
+      "quick_result": "Result",
+      "quick_value": "Value",
+      "quick_unit_value": "per unit",
+      "quick_profile": "Role",
+      "quick_contextual": "contextual setup",
+      "quick_primary_purchase": "Primary product purchase",
+      "quick_order_bump": "Order bump acceptance",
+      "quick_next_step": "next step",
+      "quick_remaining": "remaining",
+      "quick_auto_remainder": "Calculated automatically",
+      "quick_conversions": "Main conversions",
+      "quick_conversion_help": "Set the rate for the next step. Negative outcomes use the remaining audience automatically.",
+      "advanced_hint": "more options",
+      "source_type": "Source type",
+      "source_not_defined": "Not defined",
+      "audience_strategy": "Audience strategy",
+    "strategy_not_defined": "Not defined",
+    "destination_url": "Destination URL",
+    "member_area_platform": "Members area platform",
+    "group_platform": "Group platform",
+    "platform_not_defined": "Not defined",
+    "platform_other": "Other"
+    },
+    "acquisition_types": {
+      "paid": "Paid",
+      "organic": "Organic",
+      "owned": "Owned audience",
+      "referral": "Referral",
+      "affiliate": "Affiliate"
+    },
+    "audience_strategies": {
+      "remarketing": "Remarketing"
     },
     "context_menu": {
       "open_link": "Open link",
       "settings": "Settings",
+      "duplicate": "Duplicate node",
       "unlink": "Unlink",
       "delete": "Delete"
     },
@@ -2270,6 +2323,11 @@
       "initial_visits": "Initial visit volume",
       "initial_visits_placeholder": "Ex: 1000",
       "cpc": "CPC (cost per click)",
+      "campaign_cost_mode": "How to calculate cost",
+      "cost_mode_cpc": "CPC x visits",
+      "cost_mode_budget": "Fixed budget",
+      "cost_mode_none": "No campaign cost",
+      "campaign_budget": "Campaign budget",
       "destination_url": "Destination URL",
       "operational_status": "Operational status",
       "flow_metrics": "Flow metrics",
@@ -2291,6 +2349,15 @@
       "title": "Strategic report",
       "optimization": "Optimization",
       "live": "Live",
+      "estimated": "Estimate",
+      "assumptions_title": "Calculation assumptions",
+      "assumptions_description": "These results are projected from the volumes, rates and costs configured in this flow.",
+      "cost_assumption_cpc": "CPC ${{cpc}} • estimated cost ${{cost}}",
+      "cost_assumption_budget": "fixed budget ${{budget}}",
+      "cost_assumption_none": "Campaign cost not informed",
+      "not_available": "N/A",
+      "no_cost_label": "No cost informed:",
+      "no_cost_text": "add a CPC or budget to calculate ROI.",
       "net_profit": "Projected net profit",
       "global_performance": "Global performance",
       "total_revenue": "Total revenue",
@@ -2299,6 +2366,27 @@
       "cost_per_lead": "Cost / lead",
       "traffic_distribution": "Traffic distribution",
       "no_data": "No data",
+      "invalid_flow": "Invalid flow: fix the connections before trusting the results.",
+      "edge": {
+        "events": {
+          "transition": "Transition",
+          "checkout_started": "Checkout started",
+          "purchase_approved": "Purchase approved",
+          "offer_viewed": "Offer viewed",
+          "offer_accepted": "Offer accepted",
+          "offer_fulfilled": "Offer completed",
+          "offer_declined": "Offer declined",
+          "downsell_accepted": "Downsell accepted"
+        },
+        "bases": {
+          "source_volume": "stage volume",
+          "buyers": "buyers",
+          "eligible_buyers": "eligible buyers"
+        },
+        "base_volume": "Base",
+        "fixed_volume": "Fixed volume",
+        "percentage": "Percentage"
+      },
       "insights": "Strategic insights",
       "warning_label": "Warning:",
       "warning_text": "ROI below 100%. Optimize CPC or increase average ticket.",
@@ -2310,6 +2398,14 @@
     "confirmation": {
       "cancel": "Cancel",
       "confirm": "Confirm"
+    },
+    "new_project": {
+      "title": "Start a new build?",
+      "message": "The current canvas will be cleared. Do you want to save the project before starting a new build?",
+      "save_and_start": "Save and clear",
+      "discard_and_start": "Discard and clear",
+      "started": "Canvas cleared. You can start a new build.",
+      "error": "Could not clear the canvas."
     },
     "templates": {
       "low-ticket": {

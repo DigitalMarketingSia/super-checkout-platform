@@ -1,5 +1,5 @@
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { supabase, CLIENT_INSTANCE_ID } from '../services/supabase';
 import { memberService } from '../services/memberService';
 import { setCachedAuthUser } from '../services/authUserCache';
@@ -59,6 +59,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [account, setAccount] = useState<AccountStatus | null>(null);
   const [compliance, setCompliance] = useState<BusinessCompliance | null>(null);
   const [loading, setLoading] = useState(true);
+  // Supabase can emit SIGNED_IN again when the browser tab regains focus. Keep
+  // the resolved user id so this reconfirmation does not remount the whole app.
+  const hydratedProfileUserIdRef = useRef<string | null>(null);
+  const profileRequestIdRef = useRef(0);
 
   const resolveSessionAuthz = async (token?: string | null): Promise<SessionAuthz | null> => {
     try {
@@ -111,6 +115,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const fetchProfile = async (userId: string) => {
+    const profileRequestId = ++profileRequestIdRef.current;
     console.log('[AuthProvider] fetchProfile start:', userId);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
@@ -187,6 +192,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.error('Exception fetching profile/account:', e);
       setProfile(null);
     } finally {
+      if (profileRequestId === profileRequestIdRef.current) {
+        hydratedProfileUserIdRef.current = userId;
+      }
       console.log('[AuthProvider] fetchProfile end');
     }
   };
@@ -199,6 +207,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     let disposed = false;
 
     const clearAuthState = () => {
+      profileRequestIdRef.current += 1;
+      hydratedProfileUserIdRef.current = null;
       setSession(null);
       setUser(null);
       setCachedAuthUser(null);
@@ -208,6 +218,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     const applyDemoUser = (authUser: User) => {
+      hydratedProfileUserIdRef.current = authUser.id;
       const demoProfile = {
         id: authUser.id,
         email: authUser.email || '',
@@ -328,8 +339,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setCachedAuthUser(session?.user ?? null);
 
       if (session?.user) {
-        fetchProfile(session.user.id);
+        const hasHydratedCurrentUser = hydratedProfileUserIdRef.current === session.user.id;
+        const isSessionReconfirmation = _event === 'SIGNED_IN' && hasHydratedCurrentUser;
+
+        // Supabase can reconfirm an existing session with SIGNED_IN after the
+        // tab regains focus. Leave the current page, including the Flow canvas,
+        // mounted in that case.
+        if (isSessionReconfirmation) {
+          return;
+        }
+        // A sessão fica disponível antes do perfil/permissões. Sem bloquear
+        // este intervalo, a AdminRoute enxerga um usuário sem perfil e mostra
+        // um erro temporário no primeiro login.
+        const requiresInitialHydration = _event === 'SIGNED_IN' && !hasHydratedCurrentUser;
+        if (requiresInitialHydration) {
+          setLoading(true);
+          setProfile(null);
+          setAccount(null);
+          setCompliance(null);
+        }
+
+        void fetchProfile(session.user.id)
+          .finally(() => {
+            if (requiresInitialHydration && !disposed) setLoading(false);
+          });
       } else {
+        profileRequestIdRef.current += 1;
+        hydratedProfileUserIdRef.current = null;
         setProfile(null);
         setAccount(null);
         setCompliance(null);

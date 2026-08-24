@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Plus, GitBranch, Clock, ArrowRight, Trash2, Edit2, Loader2 } from 'lucide-react';
+import { Plus, GitBranch, Clock, ArrowRight, ArrowLeft, Trash2, Edit2, Loader2 } from 'lucide-react';
 import { supabase } from '../../../../services/supabase';
 import { toast } from 'sonner';
 import { ConfirmModal, Modal } from '../../../../components/ui/Modal';
@@ -139,6 +139,14 @@ export const Dashboard = () => {
   return (
     <div className="min-h-screen bg-[#05050A] text-white p-4 lg:p-12">
       <div className="max-w-[1400px] mx-auto space-y-12">
+        <button
+          type="button"
+          onClick={() => navigate('/admin')}
+          className="group inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-xs font-black uppercase tracking-[0.16em] text-gray-400 transition-all hover:border-cyan-500/30 hover:bg-cyan-500/10 hover:text-cyan-300 focus:outline-none focus:ring-2 focus:ring-cyan-400/50"
+        >
+          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
+          {t('flow.dashboard.back_to_dashboard', 'Voltar ao Dashboard')}
+        </button>
         
         {/* Header Section — Portal Style */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 animate-in fade-in slide-in-from-top-8 duration-700">
