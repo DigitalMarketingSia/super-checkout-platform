@@ -1,0 +1,21 @@
+[build]
+  command = "npm run build:app"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+[functions."api"]
+  included_files = ["src/migrations/**"]
+
+[[redirects]]
+  from = "/mp-api/*"
+  to = "https://api.mercadopago.com/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

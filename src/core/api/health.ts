@@ -50,7 +50,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             message: 'Supabase keep-alive successful',
             app_version: APP_VERSION,
             schema_version: SCHEMA_VERSION,
-            fulfillment_pipeline: 'vercel',
+            fulfillment_pipeline: process.env.DEPLOYMENT_PROVIDER === 'netlify' || process.env.SITE_ID
+                ? 'netlify'
+                : 'vercel',
             hotfix: 'gateway-public-access-lockdown',
             timestamp: new Date().toISOString()
         });
