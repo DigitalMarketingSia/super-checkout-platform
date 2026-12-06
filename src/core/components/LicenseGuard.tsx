@@ -142,31 +142,10 @@ export const LicenseGuard: React.FC<LicenseGuardProps> = ({ children }) => {
                     return;
                 }
 
-                let installationId = localStorage.getItem('installation_id');
-                if (!installationId) {
-                    const { data: configData } = await publicSupabase
-                        .from('app_config')
-                        .select('value')
-                        .eq('key', 'installation_id')
-                        .maybeSingle();
-
-                    if (configData && configData.value) {
-                        installationId = typeof configData.value === 'string'
-                            ? configData.value.replace(/"/g, '')
-                            : JSON.stringify(configData.value).replace(/"/g, '');
-
-                        localStorage.setItem('installation_id', installationId);
-                    } else {
-                        installationId = crypto.randomUUID();
-                        localStorage.setItem('installation_id', installationId);
-                    }
-                }
-
                 const response = await fetch('/api/licenses/validate', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        installation_id: installationId,
                         domain: currentDomain
                     }),
                 });
