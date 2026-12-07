@@ -12,7 +12,7 @@ export interface ApprovedMigrationRecord {
   reason?: string;
 }
 
-export const CURRENT_SCHEMA_VERSION = '1.0.45';
+export const CURRENT_SCHEMA_VERSION = '1.0.46';
 export const UNKNOWN_SCHEMA_VERSION = '0.0.0';
 
 export const APPROVED_MIGRATION_ALLOWLIST: Record<string, ApprovedMigrationRecord> = {
@@ -209,6 +209,10 @@ export const APPROVED_MIGRATION_ALLOWLIST: Record<string, ApprovedMigrationRecor
     sha256: '424f1311efd4d7bd2afb75f7c35d07c6d08c0cc893192aeffad13ffff110f30a',
     execution: 'owner_manual',
     reason: 'Migration de seguranca do catalogo comercial. Deve ser aplicada pelo Proprietario para impedir que o browser altere accounts.plan_type e simule o Plano Parceiro localmente.'
+  },
+  '1.0.46': {
+    file: 'v1.0.46.sql',
+    sha256: 'ebaddef5bc8a4c9c4bb994008e577c2e11f8ab1bf474c3ef921f6767e1b3b1ff'
   }
 };
 
