@@ -9,6 +9,7 @@ import { useInstallation } from '../context/InstallationContext';
 import { useTranslation } from 'react-i18next';
 import { getEnv } from '../utils/env';
 import { getApiUrl } from '../utils/apiUtils';
+import { readSetupRequired } from '../utils/setup-required';
 
 export const Login = () => {
   const { t } = useTranslation('auth');
@@ -63,15 +64,6 @@ export const Login = () => {
 
   const isMasterSession = (authz: any) =>
     authz?.is_master_admin || String(authz?.role || '').trim().toLowerCase() === 'master_admin';
-
-  const shouldFallbackSetupCheck = (error: any) => {
-    const message = `${error?.message || ''} ${error?.details || ''}`.toLowerCase();
-    return (
-      message.includes('is_setup_required')
-      || message.includes('schema cache')
-      || (message.includes('operator does not exist') && message.includes('uuid = text'))
-    );
-  };
 
   const completeSuccessfulLogin = async (loginData: any) => {
     const user = loginData.user;
@@ -188,14 +180,12 @@ export const Login = () => {
         return;
       }
 
-      let { data, error } = await supabase.rpc('is_setup_required', {
-        target_installation_id: installationId
-      });
-
-      if (error && shouldFallbackSetupCheck(error)) {
-        const fallback = await supabase.rpc('is_setup_required');
-        data = fallback.data;
-        error = fallback.error;
+      let data: boolean | null = null;
+      let error: any = null;
+      try {
+        data = await readSetupRequired(supabase, installationId);
+      } catch (setupError) {
+        error = setupError;
       }
 
       console.log('[Login] Setup check result:', { data, error });

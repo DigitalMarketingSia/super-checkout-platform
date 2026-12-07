@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { applyCors } from '../_cors.js';
 import { enforceApiRateLimit } from '../_rate-limit.js';
 import { getLocalSupabaseServerConfig } from '../_supabase-server.js';
+import { readSetupRequired } from '../../utils/setup-required.js';
 import {
     clearSetupBootstrapToken,
     normalizeBootstrapDomain,
@@ -37,31 +38,6 @@ function parseBody(req: VercelRequest): SetupBody {
         }
     }
     return req.body;
-}
-
-function shouldFallbackSetupCheck(error: any) {
-    const message = `${error?.message || ''} ${error?.details || ''}`.toLowerCase();
-    return (
-        message.includes('is_setup_required')
-        || message.includes('schema cache')
-        || (message.includes('operator does not exist') && message.includes('uuid = text'))
-    );
-}
-
-async function isSetupRequired(supabase: any, installationId: string) {
-    const scoped = await supabase.rpc('is_setup_required', {
-        target_installation_id: installationId
-    });
-
-    if (!scoped.error) return Boolean(scoped.data);
-
-    if (!shouldFallbackSetupCheck(scoped.error)) {
-        throw scoped.error;
-    }
-
-    const fallback = await supabase.rpc('is_setup_required');
-    if (fallback.error) throw fallback.error;
-    return Boolean(fallback.data);
 }
 
 async function findUserByEmail(supabase: any, email: string) {
@@ -273,7 +249,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             return rejectSetupAttempt(429, 'Muitas tentativas de setup. Tente novamente mais tarde.', 'rate_limited', installationId);
         }
 
-        const required = await isSetupRequired(supabase, installationId);
+        const required = await readSetupRequired(supabase, installationId);
         if (!required) {
             await clearSetupBootstrapToken(supabase);
             return rejectSetupAttempt(409, 'Esta instalacao ja possui um administrador.', 'setup_already_completed', installationId);

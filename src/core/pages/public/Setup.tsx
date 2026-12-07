@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { ShieldCheck, User, Mail, Lock, ChevronRight, AlertCircle, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useInstallation } from '../../context/InstallationContext';
+import { readSetupRequired } from '../../utils/setup-required';
 
 const resolveSetupToken = () => {
     if (typeof window === 'undefined') return '';
@@ -21,15 +22,6 @@ const resolveSetupToken = () => {
     return localStorage.getItem('installer_setup_token') || '';
 };
 
-const shouldFallbackSetupCheck = (error: any) => {
-    const message = `${error?.message || ''} ${error?.details || ''}`.toLowerCase();
-    return (
-        message.includes('is_setup_required')
-        || message.includes('schema cache')
-        || (message.includes('operator does not exist') && message.includes('uuid = text'))
-    );
-};
-
 export default function Setup() {
     const { t } = useTranslation('auth');
     const navigate = useNavigate();
@@ -43,20 +35,7 @@ export default function Setup() {
     const [setupComplete, setSetupComplete] = useState(false);
     const [setupToken, setSetupToken] = useState(() => resolveSetupToken());
 
-    const checkIsSetupRequired = async (targetInstallationId: string) => {
-        const { data, error } = await supabase.rpc('is_setup_required', {
-            target_installation_id: targetInstallationId
-        });
-
-        if (!error) return data;
-
-        if (shouldFallbackSetupCheck(error)) {
-            const fallback = await supabase.rpc('is_setup_required');
-            if (!fallback.error) return fallback.data;
-        }
-
-        throw error;
-    };
+    const checkIsSetupRequired = (targetInstallationId: string) => readSetupRequired(supabase, targetInstallationId);
 
     useEffect(() => {
         if (instLoading) return;
@@ -126,6 +105,12 @@ export default function Setup() {
             });
 
             const payload = await response.json().catch(() => ({}));
+            if (response.status === 409) {
+                localStorage.removeItem('installer_setup_token');
+                alert(t('setup.already_admin_error'));
+                navigate('/login');
+                return;
+            }
             if (!response.ok) {
                 throw new Error(payload.error || payload.message || 'Falha ao criar administrador.');
             }
@@ -222,6 +207,7 @@ export default function Setup() {
                     <p className="text-gray-400">
                         {t('setup.desc')}
                     </p>
+                    <p className="text-sm text-gray-400 mt-3">{t('setup.no_confirmation_email')}</p>
                 </div>
 
                 <div className="glass-panel border border-white/10 bg-white/5 backdrop-blur-xl rounded-2xl p-8 shadow-2xl animate-in fade-in slide-in-from-bottom-4">
