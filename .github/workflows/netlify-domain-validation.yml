@@ -1,7 +1,7 @@
 name: Validate Netlify domains
 on:
   push:
-    branches: [codex/netlify-domains-20261209, codex/netlify-update-attestation-20261209]
+    branches: [codex/netlify-domains-20261209, codex/netlify-update-attestation-20261209, codex/netlify-release-marker-20261209]
 permissions:
   contents: read
 jobs:

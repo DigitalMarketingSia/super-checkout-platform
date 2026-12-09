@@ -1,0 +1,6 @@
+{
+  "provider": "netlify",
+  "channel": "netlify-pilot",
+  "schema": "1.0.47",
+  "release": "2026-12-09-domain-and-update"
+}
