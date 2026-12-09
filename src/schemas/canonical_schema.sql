@@ -10,6 +10,16 @@ CREATE TABLE IF NOT EXISTS public.system_info(
     last_applied_migration_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()),
     github_installation_id TEXT,
     github_repository TEXT,
+    deployment_provider TEXT NOT NULL DEFAULT 'vercel' CHECK (deployment_provider IN ('vercel', 'netlify')),
+    deployment_status TEXT NOT NULL DEFAULT 'legacy' CHECK (deployment_status IN ('legacy', 'provisioning', 'ready', 'failed', 'revoked')),
+    deployment_account_id TEXT,
+    deployment_team_id TEXT,
+    deployment_project_id TEXT,
+    deployment_site_id TEXT,
+    deployment_canonical_domain TEXT,
+    deployment_release_id TEXT,
+    deployment_release_version TEXT,
+    deployment_last_health_at TIMESTAMP WITH TIME ZONE,
     testing_evolution BOOLEAN DEFAULT false
 );
 
@@ -23,6 +33,16 @@ BEGIN
     ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS last_applied_migration_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now());
     ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS github_installation_id TEXT;
     ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS github_repository TEXT;
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_provider TEXT NOT NULL DEFAULT 'vercel';
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_status TEXT NOT NULL DEFAULT 'legacy';
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_account_id TEXT;
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_team_id TEXT;
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_project_id TEXT;
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_site_id TEXT;
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_canonical_domain TEXT;
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_release_id TEXT;
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_release_version TEXT;
+    ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS deployment_last_health_at TIMESTAMP WITH TIME ZONE;
     ALTER TABLE public.system_info ADD COLUMN IF NOT EXISTS testing_evolution BOOLEAN DEFAULT false;
 END $$;
 
@@ -53,8 +73,34 @@ CREATE TABLE IF NOT EXISTS public.system_updates_log(
     executed_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS public.deployment_audit_log(
+    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+    provider TEXT NOT NULL CHECK (provider IN ('vercel', 'netlify')),
+    action TEXT NOT NULL,
+    status TEXT NOT NULL,
+    actor_user_id UUID,
+    metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    CHECK (char_length(BTRIM(action)) BETWEEN 1 AND 80),
+    CHECK (char_length(BTRIM(status)) BETWEEN 1 AND 80),
+    CHECK (
+      NOT metadata ?| ARRAY[
+        'access_token',
+        'refresh_token',
+        'token',
+        'api_key',
+        'client_secret',
+        'private_key',
+        'password'
+      ]
+    )
+);
+
 ALTER TABLE public.system_info ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.system_updates_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.deployment_audit_log ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.deployment_audit_log FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT ON TABLE public.deployment_audit_log TO service_role;
 DROP POLICY IF EXISTS "Authenticated users can manage system update logs" ON public.system_updates_log;
 
 CREATE TABLE IF NOT EXISTS public.system_email_templates(
@@ -3958,7 +4004,7 @@ DROP VIEW IF EXISTS public.public_products;
 CREATE VIEW public.public_products AS
 SELECT
   p.id, p.name, p.description, p.price, p.price_real, p.price_fake, p.sku,
-  p.category, p.currency, p.image_url, p.active, p.redirect_link,
+  p.category, p.currency, p.image_url, p.active, NULL::text AS redirect_link,
   p.is_order_bump, p.is_upsell, p.visible_in_member_area, p.for_sale,
   p.member_area_action, p.member_area_checkout_id, p.saas_plan_slug,
   p.member_area_id, p.created_at
@@ -4067,7 +4113,7 @@ COMMENT ON FUNCTION public.super_checkout_keepalive() IS
 NOTIFY pgrst, 'reload schema';
 
 -- Fresh-install baseline: this marker intentionally runs last. Everything
--- through v1.0.45 is declared above, so a successfully imported canonical
+-- through v1.0.47 is declared above, so a successfully imported canonical
 -- schema must not make a newly installed account replay historical migrations.
 DO $$
 BEGIN
@@ -4084,7 +4130,9 @@ BEGIN
     ('1.0.42', 'Canonical schema formalizes commercial product type metadata', true, 0),
     ('1.0.43', 'Canonical schema enforces commercial product catalog permissions', true, 0),
     ('1.0.44', 'Canonical schema forces automatic delivery for system upgrade products', true, 0),
-    ('1.0.45', 'Canonical schema keeps local account plan mirrors server-controlled', true, 0)
+    ('1.0.45', 'Canonical schema keeps local account plan mirrors server-controlled', true, 0),
+    ('1.0.46', 'Canonical schema adds provider-neutral deployment metadata and private audit records', true, 0),
+    ('1.0.47', 'Canonical schema hides private delivery links from public products', true, 0)
   ON CONFLICT (version) DO UPDATE SET
     description = EXCLUDED.description,
     success = EXCLUDED.success,
@@ -4093,10 +4141,10 @@ BEGIN
     error_log = NULL;
 
   UPDATE public.system_info
-  SET db_version = '1.0.45',
+  SET db_version = '1.0.47',
       last_update_at = timezone('utc'::text, now()),
       updated_at = timezone('utc'::text, now()),
-      last_applied_migration_version = '1.0.45',
+      last_applied_migration_version = '1.0.47',
       last_applied_migration_at = timezone('utc'::text, now());
 END $$;
 

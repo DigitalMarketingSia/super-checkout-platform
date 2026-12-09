@@ -12,7 +12,7 @@ export interface ApprovedMigrationRecord {
   reason?: string;
 }
 
-export const CURRENT_SCHEMA_VERSION = '1.0.46';
+export const CURRENT_SCHEMA_VERSION = '1.0.47';
 export const UNKNOWN_SCHEMA_VERSION = '0.0.0';
 
 export const APPROVED_MIGRATION_ALLOWLIST: Record<string, ApprovedMigrationRecord> = {
@@ -213,6 +213,10 @@ export const APPROVED_MIGRATION_ALLOWLIST: Record<string, ApprovedMigrationRecor
   '1.0.46': {
     file: 'v1.0.46.sql',
     sha256: 'ebaddef5bc8a4c9c4bb994008e577c2e11f8ab1bf474c3ef921f6767e1b3b1ff'
+  },
+  '1.0.47': {
+    file: 'v1.0.47.sql',
+    sha256: '620d51bd2ff8c901e0205cd5d9306192daa8dc1eedb0e4ecbe139b9a0325f70d'
   }
 };
 
