@@ -3,6 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { applyCors } from '../_cors.js';
 import { logAuthzEvent, requireApiAuth } from '../_authz.js';
 import { enforceApiRateLimit } from '../_rate-limit.js';
+import { runtimeProvider } from '../../deployment/runtime-provider.js';
+import { loadNetlifySiteDomain, netlifyDnsInstructions } from './netlify-manual.js';
 
 export const config = {
     maxDuration: 60,
@@ -327,6 +329,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 const itemDomain = String(item.domain || '').toLowerCase();
                 return itemDomain !== domain
                     && item.type !== 'installation'
+                    && !itemDomain.endsWith('.netlify.app')
                     && !itemDomain.endsWith('.vercel.app');
             }).length;
 
@@ -350,6 +353,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     } catch (securityError: any) {
         console.error('[domains_add] Domain security context failed:', securityError?.message || securityError);
         return res.status(500).json({ error: 'Internal Server Error' });
+    }
+
+    if (runtimeProvider(req) === 'netlify') {
+        try {
+            const target = await loadNetlifySiteDomain(supabaseAdmin);
+            return res.status(200).json({ name: domain, verified: false, ...netlifyDnsInstructions(domain, target) });
+        } catch {
+            return res.status(503).json({ error: 'N?o foi poss?vel identificar o site Netlify desta instala??o.' });
+        }
     }
 
     const VERCEL_TOKEN = process.env.VERCEL_TOKEN;

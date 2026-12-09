@@ -2,6 +2,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { applyCors } from '../_cors.js';
 import { logAuthzEvent, requireApiAuth } from '../_authz.js';
 import { enforceApiRateLimit } from '../_rate-limit.js';
+import { runtimeProvider } from '../../deployment/runtime-provider.js';
+import { loadNetlifySiteDomain, netlifyDnsInstructions, verifyNetlifyAlias } from './netlify-manual.js';
 
 // export const config = {
 //     maxDuration: 60,
@@ -143,6 +145,21 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             },
         });
         return res.status(403).json({ error: 'Access denied' });
+    }
+
+    if (runtimeProvider(req) === 'netlify') {
+        try {
+            const target = await loadNetlifySiteDomain(supabaseAdmin);
+            const verified = await verifyNetlifyAlias(domain, target).catch(() => false);
+            const { error } = await supabaseAdmin.from('domains')
+                .update({ status: verified ? 'active' : 'pending', verified_at: verified ? new Date().toISOString() : null })
+                .eq('id', existingDomain.id).eq('user_id', user.id);
+            if (error) throw error;
+            return res.status(200).json({ verified, configured: verified, status: verified ? 'active' : 'pending',
+                ...netlifyDnsInstructions(domain, target) });
+        } catch {
+            return res.status(503).json({ error: 'N?o foi poss?vel verificar o dom?nio Netlify.' });
+        }
     }
 
     const VERCEL_TOKEN = process.env.VERCEL_TOKEN;
