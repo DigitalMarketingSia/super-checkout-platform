@@ -47,6 +47,8 @@ export async function verifyNetlifyAlias(domain: string, target: string): Promis
   const address = candidate.find(ip => isPublicIpv4(ip) && expected.includes(ip));
   if (!address) return false;
   const { supabaseUrl, publicKey } = getLocalSupabasePublicConfig();
+  const siteId = String(process.env.SITE_ID || '').trim();
+  if (!siteId) return false;
   return new Promise<boolean>((resolve) => {
     const req = request({ hostname: domain, port: 443, path: '/api/config', method: 'GET',
       servername: domain,
@@ -58,7 +60,7 @@ export async function verifyNetlifyAlias(domain: string, target: string): Promis
       let body = '';
       res.on('data', chunk => { body += String(chunk); if (body.length > 16384) req.destroy(); });
       res.on('end', () => {
-        try { const config = JSON.parse(body); resolve(Boolean(supabaseUrl && publicKey && config.url === supabaseUrl && config.anon === publicKey)); }
+        try { const config = JSON.parse(body); resolve(Boolean(supabaseUrl && publicKey && config.url === supabaseUrl && config.anon === publicKey && config.netlify_site_id === siteId)); }
         catch { resolve(false); }
       });
       res.on('error', () => resolve(false));

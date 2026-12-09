@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { applyCors } from './_cors.js';
 import { getLocalSupabasePublicConfig } from './_supabase-server.js';
+import { runtimeProvider } from '../deployment/runtime-provider.js';
 
 /**
  * CONFIGURATION ENDPOINT
@@ -34,7 +35,8 @@ export default function handler(req: VercelRequest, res: VercelResponse) {
 
         res.status(200).json({
             url: supabaseUrl,
-            anon: supabaseAnonKey
+            anon: supabaseAnonKey,
+            ...(runtimeProvider(req) === 'netlify' && process.env.SITE_ID ? { netlify_site_id: process.env.SITE_ID } : {}),
         });
     } catch (error: any) {
         console.error('[config] Failed to return runtime config:', error?.message || error);
