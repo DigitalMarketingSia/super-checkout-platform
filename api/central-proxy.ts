@@ -2,6 +2,8 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createClient } from '@supabase/supabase-js';
 import { enforceApiRateLimit } from '../src/core/api/_rate-limit.js';
 import { getLocalSupabaseServerConfig } from '../src/core/api/_supabase-server.js';
+import { runtimeProvider } from '../src/core/deployment/runtime-provider.js';
+import { readVerifiedUpdateSchema } from '../src/core/api/_netlify-update-schema.js';
 import {
     buildCentralInstallationTrustHeaders,
     getCentralInstallationTrustConfig,
@@ -1519,6 +1521,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
                     bodyObj.license_key = serverLicenseKey;
                     bodyObj.current_domain = getRequestDomain(req, bodyObj.current_domain);
+                    // This value is obtained server-side and covered by installation HMAC.
+                    // A browser-provided value must never survive this assignment.
+                    if (endpoint === 'system-update-runner') {
+                        delete bodyObj.verified_db_schema;
+                        if (runtimeProvider(req) === 'netlify' && bodyObj.action === 'sync') {
+                            bodyObj.verified_db_schema = await readVerifiedUpdateSchema();
+                        }
+                    }
                     if (endpoint === 'pagbank-oauth') {
                         bodyObj.target_origin = getRequestOrigin(req, bodyObj.target_origin);
                     }
@@ -1527,6 +1537,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
                 fetchOptions.body = JSON.stringify(bodyObj);
             } catch (e) {
+                if (endpoint === 'system-update-runner') return res.status(503).json({ error: 'Não foi possível verificar o banco desta instalação.' });
                 fetchOptions.body = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
             }
         }
