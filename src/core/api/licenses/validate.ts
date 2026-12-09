@@ -2,6 +2,8 @@ import { createClient } from '@supabase/supabase-js';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { applyCors } from '../_cors.js';
 import { getLocalSupabaseServerConfig } from '../_supabase-server.js';
+import { runtimeProvider } from '../../deployment/runtime-provider.js';
+import { netlifySiteDomain } from '../domains/netlify-manual.js';
 
 const CENTRAL_VALIDATE_URL = 'https://bcmnryxjweiovrwmztpn.supabase.co/functions/v1/validate-license';
 
@@ -119,6 +121,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             return res.status(403).json({ valid: false, message: 'License is inactive or not found.' });
         }
 
+        let validationDomain = domain;
+        if (runtimeProvider(req) === 'netlify') {
+            const canonicalDomain = netlifySiteDomain(installation.domain);
+            if (domain !== canonicalDomain) {
+                const { data: alias, error: aliasError } = await supabase.from('domains')
+                    .select('id').eq('domain', domain).eq('status', 'active').maybeSingle();
+                if (aliasError || !alias) return res.status(403).json({ valid: false, message: 'Custom domain is not verified for this installation.' });
+            }
+            // Keep the Central installation and credential bound to their original
+            // identity; an alias must not silently move the license to a new host.
+            validationDomain = canonicalDomain;
+        }
+
         const validationRes = await fetch(CENTRAL_VALIDATE_URL, {
             method: 'POST',
             headers: {
@@ -129,7 +144,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             body: JSON.stringify({
                 license_key: license.key,
                 installation_id: persistedInstallationId,
-                current_domain: domain,
+                current_domain: validationDomain,
             }),
             signal: AbortSignal.timeout(6000),
         });

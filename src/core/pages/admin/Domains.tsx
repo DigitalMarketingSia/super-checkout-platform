@@ -111,6 +111,7 @@ export const Domains = () => {
 
   // DNS Records State
   const [dnsRecords, setDnsRecords] = useState<any>(null);
+  const [dnsInstructions, setDnsInstructions] = useState('');
   const [demoVerificationAttempts, setDemoVerificationAttempts] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -204,9 +205,12 @@ export const Domains = () => {
       const data = await res.json();
 
       const newStatus = data.verified ? DomainStatus.ACTIVE : (data.error ? DomainStatus.ERROR : DomainStatus.PENDING);
+      if (!res.ok) throw new Error(data.error || t('domains.verify_error'));
+      setDnsInstructions(data.instructions || '');
       const currentDomain = domains.find((domain) => domain.id === id);
       if (currentDomain && currentDomain.status !== newStatus) {
         setDomains((prev) => prev.map((domain) => domain.id === id ? { ...domain, status: newStatus } : domain));
+        setSelectedDomain((prev) => prev?.id === id ? { ...prev, status: newStatus } : prev);
       }
 
       return data.dnsRecords || data.verificationChallenges || [
@@ -253,10 +257,13 @@ export const Domains = () => {
     setRemovingId(deleteId);
     try {
       if (!isDemoMode) {
-        await fetch('/api/domains/remove?domain=' + encodeURIComponent(deleteDomainName), {
+        const response = await fetch('/api/domains/remove?domain=' + encodeURIComponent(deleteDomainName), {
           method: 'DELETE',
           headers: getAuthHeaders()
         });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || t('domains.remove_error'));
+        if (result.manual && result.instructions) setAlertModal({ isOpen: true, title: t('domains.title'), message: result.instructions, variant: 'info' });
       }
 
       await storage.deleteDomain(deleteId);
@@ -275,7 +282,7 @@ export const Domains = () => {
     setTimeout(() => setCopiedField(null), 2000);
   };
 
-  const customDomainsCount = domains.filter(d => !d.domain.endsWith('.vercel.app')).length;
+  const customDomainsCount = domains.filter(d => !d.domain.endsWith('.vercel.app') && !d.domain.endsWith('.netlify.app')).length;
   const filteredDomains = domains.filter(domain => {
     if (activeTab === 'all') return true;
     return domain.usage === activeTab;
@@ -473,6 +480,7 @@ export const Domains = () => {
       {selectedDomain && (
         <Modal isOpen={isDnsModalOpen} onClose={() => setIsDnsModalOpen(false)} title={t('domains.dns_modal.config_title', 'Configuração DNS')} className="max-w-5xl">
           <div className="space-y-8">
+            {dnsInstructions && <p className="rounded-xl border border-white/10 bg-white/5 p-4 text-sm text-gray-200">{dnsInstructions}</p>}
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 px-2">
                <div className="flex items-center gap-4 group">
                   <div className={`w-14 h-14 rounded-2xl flex items-center justify-center border ${selectedDomain.status === DomainStatus.ACTIVE ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' : 'bg-yellow-500/10 border-yellow-500/20 text-yellow-400'}`}>

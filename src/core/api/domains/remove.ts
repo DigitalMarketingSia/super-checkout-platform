@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { applyCors } from '../_cors.js';
 import { logAuthzEvent, requireApiAuth } from '../_authz.js';
 import { enforceApiRateLimit } from '../_rate-limit.js';
+import { runtimeProvider } from '../../deployment/runtime-provider.js';
 
 function normalizeDomain(value: unknown) {
   return String(value || '')
@@ -98,6 +99,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       },
     });
     return res.status(403).json({ error: 'Access denied' });
+  }
+
+  if (runtimeProvider(req) === 'netlify') {
+    return res.status(200).json({ success: true, manual: true,
+      instructions: 'Remova tamb?m este dom?nio do projeto na Netlify e o registro no seu DNS.' });
   }
 
   const VERCEL_TOKEN = process.env.VERCEL_TOKEN;

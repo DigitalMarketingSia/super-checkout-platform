@@ -1,5 +1,6 @@
 import { Buffer } from 'node:buffer';
 import { Readable } from 'node:stream';
+import { NETLIFY_RUNTIME } from '../runtime-provider.js';
 import { applyNetlifyResponseSecurity } from './netlify-response-security';
 
 export type LegacyQueryValue = string | string[];
@@ -74,9 +75,9 @@ const toNodeHeaders = (request: Request, url: URL, context: NetlifyRequestContex
     headers[key.toLowerCase()] = value;
   });
 
-  if (!headers.host) headers.host = url.host;
-  if (!headers['x-forwarded-host']) headers['x-forwarded-host'] = url.host;
-  if (!headers['x-forwarded-proto']) headers['x-forwarded-proto'] = url.protocol.replace(/:$/, '');
+  headers.host = url.host;
+  headers['x-forwarded-host'] = url.host;
+  headers['x-forwarded-proto'] = url.protocol.replace(/:$/, '');
   if (!headers['x-forwarded-for'] && context.ip) headers['x-forwarded-for'] = context.ip;
 
   // This value is set by the trusted adapter, after client headers are copied.
@@ -109,6 +110,7 @@ export async function createVercelCompatibleRequest(
   const rawBody = Buffer.from(await request.arrayBuffer());
   const stream = Readable.from(rawBody.length > 0 ? [rawBody] : []);
   const legacyRequest = stream as VercelCompatibleRequest;
+  Object.defineProperty(legacyRequest, NETLIFY_RUNTIME, { value: true });
 
   legacyRequest.method = request.method;
   legacyRequest.url = url.pathname + url.search;
