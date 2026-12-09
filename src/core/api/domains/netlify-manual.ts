@@ -1,5 +1,6 @@
 import { resolve4 } from 'node:dns/promises';
 import { request } from 'node:https';
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { getLocalSupabasePublicConfig } from '../_supabase-server.js';
 
 export function netlifySiteDomain(value: unknown): string {
@@ -48,9 +49,12 @@ export async function verifyNetlifyAlias(domain: string, target: string): Promis
   if (!address) return false;
   const { supabaseUrl, publicKey } = getLocalSupabasePublicConfig();
   const siteId = String(process.env.SITE_ID || '').trim();
-  if (!siteId) return false;
+  const secret = String(process.env.CENTRAL_INSTALLATION_CREDENTIAL_SECRET || '').trim();
+  if (!siteId || secret.length < 32) return false;
+  const challenge = randomBytes(32).toString('hex');
+  const expectedProof = createHmac('sha256', secret).update(`netlify-domain-proof-v1\n${domain}\n${challenge}`).digest();
   return new Promise<boolean>((resolve) => {
-    const req = request({ hostname: domain, port: 443, path: '/api/config', method: 'GET',
+    const req = request({ hostname: domain, port: 443, path: `/api/config?domain_challenge=${challenge}`, method: 'GET',
       servername: domain,
       family: 4,
       lookup: (_hostname, _options, callback) => callback(null, address, 4),
@@ -60,7 +64,14 @@ export async function verifyNetlifyAlias(domain: string, target: string): Promis
       let body = '';
       res.on('data', chunk => { body += String(chunk); if (body.length > 16384) req.destroy(); });
       res.on('end', () => {
-        try { const config = JSON.parse(body); resolve(Boolean(supabaseUrl && publicKey && config.url === supabaseUrl && config.anon === publicKey && config.netlify_site_id === siteId)); }
+        try {
+          const config = JSON.parse(body);
+          const suppliedProof = typeof config.netlify_domain_proof === 'string' && /^[0-9a-f]{64}$/.test(config.netlify_domain_proof)
+            ? Buffer.from(config.netlify_domain_proof, 'hex') : Buffer.alloc(0);
+          resolve(Boolean(supabaseUrl && publicKey && config.url === supabaseUrl && config.anon === publicKey
+            && config.netlify_site_id === siteId && suppliedProof.length === expectedProof.length
+            && timingSafeEqual(suppliedProof, expectedProof)));
+        }
         catch { resolve(false); }
       });
       res.on('error', () => resolve(false));
