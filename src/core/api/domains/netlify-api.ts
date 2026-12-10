@@ -86,21 +86,37 @@ export async function changeNetlifyAlias(target: string, domain: string, action:
     || /\.(?:netlify|vercel)\.app$/.test(domain)) throw new NetlifyDomainError(400, 'Informe um domínio personalizado válido.');
   if (!netlifyDomainApiConfigured()) throw new NetlifyDomainError(503, 'Configure NETLIFY_AUTH_TOKEN no servidor desta instalação para cadastrar domínios automaticamente.');
   const current = await site(target);
-  if (domain === current.primary) {
-    if (action === 'remove') throw new NetlifyDomainError(409, 'Este é o domínio principal da Netlify. Defina outro domínio principal antes de removê-lo.');
-    return;
+  if (domain === current.primary && action === 'add') return;
+  if (domain === current.primary && action === 'remove') {
+    const remaining = current.aliases.filter(alias => alias.toLowerCase() !== domain);
+    if (remaining.length) throw new NetlifyDomainError(409, 'Há outros domínios no projeto Netlify. Escolha o novo domínio principal na Netlify antes de remover este.');
+    // Removing the last custom domain restores the existing Netlify address.
+    // An empty string is explicit; omitting custom_domain would preserve it.
+    await api(`/sites/${encodeURIComponent(current.id)}`, 'PATCH', { custom_domain: '', domain_aliases: [] });
+    const restored = await site(target);
+    if (restored.primary || restored.aliases.length) throw new NetlifyDomainError(409, 'A Netlify ainda não confirmou a remoção do domínio principal. Tente novamente.');
+    return { restoredDefault: true };
   }
   const present = current.aliases.some(alias => alias.toLowerCase() === domain);
   if ((action === 'add' && present) || (action === 'remove' && !present)) return;
-  const aliases = action === 'add' ? [...current.aliases, domain] : current.aliases.filter(alias => alias.toLowerCase() !== domain);
+  const primary = !current.primary && action === 'add' ? domain : current.primary;
+  const aliases = (action === 'add' ? [...current.aliases, domain] : current.aliases.filter(alias => alias.toLowerCase() !== domain))
+    .filter(alias => alias.toLowerCase() !== primary);
   const challenge = action === 'add' ? ownershipRecord(domain) : undefined;
   await api(`/sites/${encodeURIComponent(current.id)}`, 'PATCH', { domain_aliases: aliases,
+    ...(primary !== current.primary ? { custom_domain: primary } : {}),
     ...(challenge ? { txt_record_value: challenge.value } : {}) }, challenge);
   const saved = await site(target);
-  if (saved.primary !== current.primary || saved.aliases.some(alias => !aliases.includes(alias))
+  if (saved.primary !== primary || saved.aliases.some(alias => !aliases.includes(alias))
     || aliases.some(alias => !saved.aliases.includes(alias))) {
     throw new NetlifyDomainError(409, 'O cadastro de domínios mudou durante a operação. Confira a lista e tente novamente.');
   }
+}
+
+export async function assertNetlifyDomainUnused(db: any, domainId: string) {
+  const results = await Promise.all(['checkouts', 'member_areas'].map(table => db.from(table).select('id').eq('domain_id', domainId).limit(1)));
+  if (results.some(result => result.error || !Array.isArray(result.data))) throw new NetlifyDomainError(503, 'Não foi possível conferir os vínculos deste domínio.');
+  if (results.some(result => result.data.length)) throw new NetlifyDomainError(409, 'Desvincule o domínio dos checkouts e das áreas de membros antes de removê-lo.');
 }
 
 export function netlifyDomainErrorResponse(error: unknown) {
