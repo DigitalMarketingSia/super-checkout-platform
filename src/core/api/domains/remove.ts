@@ -4,7 +4,7 @@ import { logAuthzEvent, requireApiAuth } from '../_authz.js';
 import { enforceApiRateLimit } from '../_rate-limit.js';
 import { runtimeProvider } from '../../deployment/runtime-provider.js';
 import { loadNetlifySiteDomain } from './netlify-manual.js';
-import { changeNetlifyAlias, netlifyDomainApiConfigured, netlifyDomainErrorResponse, withNetlifyDomainLock } from './netlify-api.js';
+import { assertNetlifyDomainUnused, changeNetlifyAlias, netlifyDomainApiConfigured, netlifyDomainErrorResponse, withNetlifyDomainLock } from './netlify-api.js';
 
 function normalizeDomain(value: unknown) {
   return String(value || '')
@@ -107,8 +107,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (netlifyDomainApiConfigured()) {
       try {
         const target = await loadNetlifySiteDomain(supabaseAdmin);
-        await withNetlifyDomainLock(supabaseAdmin, () => changeNetlifyAlias(target, domain, 'remove'));
-        return res.status(200).json({ success: true, provider: 'netlify', manual: false });
+        let restoredDefault = false;
+        await withNetlifyDomainLock(supabaseAdmin, async () => {
+          await assertNetlifyDomainUnused(supabaseAdmin, existingDomain.id);
+          const result = await changeNetlifyAlias(target, domain, 'remove');
+          restoredDefault = Boolean(result?.restoredDefault);
+        });
+        return res.status(200).json({ success: true, provider: 'netlify', manual: false,
+          instructions: restoredDefault ? `Domínio removido. O sistema continua disponível em https://${target}.` : undefined });
       } catch (error) {
         const failure = netlifyDomainErrorResponse(error);
         return res.status(failure.status).json(failure.body);

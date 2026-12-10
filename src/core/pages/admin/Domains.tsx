@@ -268,7 +268,7 @@ export const Domains = () => {
         });
         const result = await response.json();
         if (!response.ok) throw new Error(result.error || t('domains.remove_error'));
-        if (result.manual && result.instructions) setAlertModal({ isOpen: true, title: t('domains.title'), message: result.instructions, variant: 'info' });
+        if (result.instructions) setAlertModal({ isOpen: true, title: t('domains.title'), message: result.instructions, variant: 'info' });
       }
 
       await storage.deleteDomain(deleteId);
