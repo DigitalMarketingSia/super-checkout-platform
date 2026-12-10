@@ -82,6 +82,7 @@ export const Domains = () => {
   const isDemoMode = isDemoDataRuntime();
   const [domains, setDomains] = useState<Domain[]>([]);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [ownershipDnsRecords, setOwnershipDnsRecords] = useState<Array<{ type: string; domain: string; value: string }>>([]);
   const [isDnsModalOpen, setIsDnsModalOpen] = useState(false);
   const [selectedDomain, setSelectedDomain] = useState<Domain | null>(null);
   const [verifyingId, setVerifyingId] = useState<string | null>(null);
@@ -141,6 +142,7 @@ export const Domains = () => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
+    setOwnershipDnsRecords([]);
 
     try {
       const newDomainData = {
@@ -160,7 +162,10 @@ export const Domains = () => {
         });
 
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || t('domains.vercel_error'));
+        if (!res.ok) {
+          if (Array.isArray(data.dnsRecords)) setOwnershipDnsRecords(data.dnsRecords);
+          throw new Error(data.error || t('domains.vercel_error'));
+        }
       }
 
       const savedDomain = await storage.createDomain(newDomainData);
@@ -203,10 +208,10 @@ export const Domains = () => {
         headers: getAuthHeaders()
       });
       const data = await res.json();
-
-      const newStatus = data.verified ? DomainStatus.ACTIVE : (data.error ? DomainStatus.ERROR : DomainStatus.PENDING);
       if (!res.ok) throw new Error(data.error || t('domains.verify_error'));
       setDnsInstructions(data.instructions || '');
+
+      const newStatus = data.verified ? DomainStatus.ACTIVE : (data.error ? DomainStatus.ERROR : DomainStatus.PENDING);
       const currentDomain = domains.find((domain) => domain.id === id);
       if (currentDomain && currentDomain.status !== newStatus) {
         setDomains((prev) => prev.map((domain) => domain.id === id ? { ...domain, status: newStatus } : domain));
@@ -270,7 +275,7 @@ export const Domains = () => {
       setDomains((prev) => prev.filter((domain) => domain.id !== deleteId));
       setDeleteId(null);
     } catch (err) {
-      setAlertModal({ isOpen: true, title: t('common.error'), message: t('domains.remove_error'), variant: 'error' });
+      setAlertModal({ isOpen: true, title: t('common.error'), message: err instanceof Error ? err.message : t('domains.remove_error'), variant: 'error' });
     } finally {
       setRemovingId(null);
     }
@@ -434,6 +439,15 @@ export const Domains = () => {
         </div>
         <form onSubmit={handleSave} className="relative z-10 space-y-8 p-1">
           {error && <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-4 rounded-2xl text-xs font-bold uppercase tracking-widest">{error}</div>}
+          {ownershipDnsRecords.map((record) => (
+            <div key={`${record.type}:${record.domain}`} className="p-4 rounded-2xl border border-white/10 space-y-3 text-sm">
+              <p>{record.type}</p>
+              <div className="break-all"><code>{record.domain}</code></div>
+              <Button type="button" onClick={() => handleCopy(record.domain, 'ownership-host')}>{t('common.copy', 'Copiar')}</Button>
+              <div className="break-all"><code>{record.value}</code></div>
+              <Button type="button" onClick={() => handleCopy(record.value, 'ownership-value')}>{t('common.copy', 'Copiar')}</Button>
+            </div>
+          ))}
 
           <div>
              <label className="text-[10px] font-black text-gray-600 uppercase tracking-widest mb-4 block">{t('domains.add_modal.usage_label', 'Finalidade do Domínio')}</label>

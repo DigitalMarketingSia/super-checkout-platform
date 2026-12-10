@@ -3,6 +3,8 @@ import { applyCors } from '../_cors.js';
 import { logAuthzEvent, requireApiAuth } from '../_authz.js';
 import { enforceApiRateLimit } from '../_rate-limit.js';
 import { runtimeProvider } from '../../deployment/runtime-provider.js';
+import { loadNetlifySiteDomain } from './netlify-manual.js';
+import { changeNetlifyAlias, netlifyDomainApiConfigured, netlifyDomainErrorResponse, withNetlifyDomainLock } from './netlify-api.js';
 
 function normalizeDomain(value: unknown) {
   return String(value || '')
@@ -102,8 +104,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (runtimeProvider(req) === 'netlify') {
+    if (netlifyDomainApiConfigured()) {
+      try {
+        const target = await loadNetlifySiteDomain(supabaseAdmin);
+        await withNetlifyDomainLock(supabaseAdmin, () => changeNetlifyAlias(target, domain, 'remove'));
+        return res.status(200).json({ success: true, provider: 'netlify', manual: false });
+      } catch (error) {
+        const failure = netlifyDomainErrorResponse(error);
+        return res.status(failure.status).json(failure.body);
+      }
+    }
     return res.status(200).json({ success: true, manual: true,
-      instructions: 'Remova tamb?m este dom?nio do projeto na Netlify e o registro no seu DNS.' });
+      instructions: 'Remova também este domínio do projeto na Netlify e o registro no seu DNS.' });
   }
 
   const VERCEL_TOKEN = process.env.VERCEL_TOKEN;
