@@ -1,7 +1,7 @@
 name: Validate Netlify domain API package
 on:
   push:
-    branches: [codex/netlify-domain-api-20261210, codex/netlify-primary-domain-removal-20261210]
+    branches: [codex/netlify-domain-api-20261210, codex/netlify-primary-domain-removal-20261210, codex/netlify-primary-null-fix-20261210]
 permissions:
   contents: read
 jobs:

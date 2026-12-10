@@ -31,12 +31,16 @@ async function api(path: string, method = 'GET', body?: unknown, challenge?: Ret
   } catch { throw new NetlifyDomainError(502, 'Não foi possível consultar a Netlify. Tente novamente para conferir o cadastro.'); }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
+    const message = String(data?.message || data?.error || data?.msg || '');
     if (response.status === 401 || response.status === 403) throw new NetlifyDomainError(403, 'A credencial Netlify não tem permissão para administrar este projeto.');
     if (response.status === 429) throw new NetlifyDomainError(429, 'A Netlify limitou as solicitações. Aguarde e tente novamente.');
-    if (challenge && /ownership|netlify-challenge|txt.record/i.test(String(data?.message || ''))) {
+    if (challenge && /ownership|netlify-challenge|txt.record/i.test(message)) {
       throw new NetlifyDomainError(409, 'A Netlify exige confirmação de propriedade. Configure o TXT indicado no seu DNS e tente adicionar o domínio novamente.', [challenge]);
     }
-    throw new NetlifyDomainError(502, 'A Netlify recusou a operação de domínio. Confira se ele já pertence a outro projeto ou conta.');
+    if (/provisioning.{0,80}certificate|certificate.{0,80}provision/i.test(message)) {
+      throw new NetlifyDomainError(409, 'A Netlify está emitindo o certificado HTTPS. Aguarde a conclusão e tente novamente.');
+    }
+    throw new NetlifyDomainError(502, `A Netlify recusou a operação de domínio (HTTP ${response.status}). A alteração não foi confirmada.`);
   }
   if (!data || typeof data !== 'object') throw new NetlifyDomainError(502, 'A Netlify retornou uma resposta inválida.');
   return data;
@@ -91,8 +95,8 @@ export async function changeNetlifyAlias(target: string, domain: string, action:
     const remaining = current.aliases.filter(alias => alias.toLowerCase() !== domain);
     if (remaining.length) throw new NetlifyDomainError(409, 'Há outros domínios no projeto Netlify. Escolha o novo domínio principal na Netlify antes de remover este.');
     // Removing the last custom domain restores the existing Netlify address.
-    // An empty string is explicit; omitting custom_domain would preserve it.
-    await api(`/sites/${encodeURIComponent(current.id)}`, 'PATCH', { custom_domain: '', domain_aliases: [] });
+    // Netlify requires JSON null to clear the primary; an empty string returns 400.
+    await api(`/sites/${encodeURIComponent(current.id)}`, 'PATCH', { custom_domain: null, domain_aliases: [] });
     const restored = await site(target);
     if (restored.primary || restored.aliases.length) throw new NetlifyDomainError(409, 'A Netlify ainda não confirmou a remoção do domínio principal. Tente novamente.');
     return { restoredDefault: true };
