@@ -5,6 +5,7 @@ import { logAuthzEvent, requireApiAuth } from '../_authz.js';
 import { enforceApiRateLimit } from '../_rate-limit.js';
 import { runtimeProvider } from '../../deployment/runtime-provider.js';
 import { loadNetlifySiteDomain, netlifyDnsInstructions } from './netlify-manual.js';
+import { changeNetlifyAlias, netlifyDomainApiConfigured, netlifyDomainErrorResponse, withNetlifyDomainLock } from './netlify-api.js';
 
 export const config = {
     maxDuration: 60,
@@ -358,9 +359,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (runtimeProvider(req) === 'netlify') {
         try {
             const target = await loadNetlifySiteDomain(supabaseAdmin);
-            return res.status(200).json({ name: domain, verified: false, ...netlifyDnsInstructions(domain, target) });
-        } catch {
-            return res.status(503).json({ error: 'N?o foi poss?vel identificar o site Netlify desta instala??o.' });
+            const automatic = netlifyDomainApiConfigured();
+            if (automatic) await withNetlifyDomainLock(supabaseAdmin, () => changeNetlifyAlias(target, domain, 'add'));
+            return res.status(200).json({ name: domain, verified: false, ...netlifyDnsInstructions(domain, target, automatic) });
+        } catch (error) {
+            const failure = netlifyDomainErrorResponse(error);
+            return res.status(failure.status).json(failure.body);
         }
     }
 

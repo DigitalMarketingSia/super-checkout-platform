@@ -4,6 +4,7 @@ import { logAuthzEvent, requireApiAuth } from '../_authz.js';
 import { enforceApiRateLimit } from '../_rate-limit.js';
 import { runtimeProvider } from '../../deployment/runtime-provider.js';
 import { loadNetlifySiteDomain, netlifyDnsInstructions, verifyNetlifyAlias } from './netlify-manual.js';
+import { netlifyDomainApiConfigured } from './netlify-api.js';
 
 // export const config = {
 //     maxDuration: 60,
@@ -156,9 +157,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
                 .eq('id', existingDomain.id).eq('user_id', user.id);
             if (error) throw error;
             return res.status(200).json({ verified, configured: verified, status: verified ? 'active' : 'pending',
-                ...netlifyDnsInstructions(domain, target) });
+                ...netlifyDnsInstructions(domain, target, netlifyDomainApiConfigured()) });
         } catch {
-            return res.status(503).json({ error: 'N?o foi poss?vel verificar o dom?nio Netlify.' });
+            return res.status(503).json({ error: 'Não foi possível verificar o domínio Netlify.' });
         }
     }
 

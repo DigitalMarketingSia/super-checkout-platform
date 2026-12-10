@@ -6,7 +6,7 @@ import { getLocalSupabasePublicConfig } from '../_supabase-server.js';
 export function netlifySiteDomain(value: unknown): string {
   const host = String(value || '').trim().toLowerCase();
   if (!/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.netlify\.app$/.test(host)) {
-    throw new Error('O dom?nio original desta instala??o Netlify n?o foi encontrado.');
+    throw new Error('O domínio original desta instalação Netlify não foi encontrado.');
   }
   return host;
 }
@@ -22,11 +22,11 @@ export async function loadNetlifySiteDomain(supabase: any): Promise<string> {
   return netlifySiteDomain(installation.domain);
 }
 
-export function netlifyDnsInstructions(domain: string, target: string) {
+export function netlifyDnsInstructions(domain: string, target: string, automatic = false) {
   return {
-    provider: 'netlify', manual: true,
+    provider: 'netlify', manual: !automatic,
     dnsRecords: [{ type: 'CNAME', domain, value: netlifySiteDomain(target) }],
-    instructions: 'Adicione este dom?nio ao mesmo projeto na Netlify. No seu DNS, configure o CNAME indicado. Na Cloudflare, use Somente DNS (nuvem cinza). Aguarde o HTTPS ficar ativo e clique em Verificar.',
+    instructions: `${automatic ? 'O cadastro do domínio é gerenciado automaticamente pelo Super Checkout.' : 'Adicione este domínio ao mesmo projeto na Netlify.'} No seu DNS, configure o CNAME indicado. Na Cloudflare, use Somente DNS (nuvem cinza). Aguarde o HTTPS ficar ativo e clique em Verificar.`,
   };
 }
 
